@@ -246,6 +246,26 @@
   #signupBox .alt{display:block;margin-top:20px;font-size:10px;color:var(--g40);text-decoration:none;letter-spacing:.06em;}
   #signupBox .alt:hover{color:var(--ink);}
   #signupBox .done{font-size:11.5px;letter-spacing:.05em;line-height:2.1;}
+  /* v127 — after signing up: fill in the gaps */
+  .gaps{text-align:left;max-width:560px;margin:0 auto;}
+  .gaps .ghead{font-size:11.5px;letter-spacing:.05em;line-height:2;margin-bottom:6px;}
+  .gaps .gsub{font-size:10px;color:var(--g40);letter-spacing:.06em;margin-bottom:26px;}
+  .gaps .gl{font-size:15px;line-height:2.1;color:var(--g60);margin:0 0 6px;}
+  .gaps .gb{font:inherit;color:var(--ink);background:none;border:0;border-bottom:1px dotted var(--g40);padding:0 2px;cursor:pointer;min-width:5ch;}
+  .gaps .gb.empty{color:var(--g40);}
+  .gaps .gb:hover,.gaps .gb.on{border-bottom-color:var(--ink);}
+  .gaps input.gt{font:inherit;color:var(--ink);background:none;border:0;border-bottom:1px dotted var(--g40);padding:0 2px;outline:none;width:14ch;}
+  .gaps input.gt:focus{border-bottom-color:var(--ink);}
+  .gaps input.gt::placeholder{color:var(--g40);}
+  .gaps .gopts{display:none;flex-wrap:wrap;gap:8px;margin:4px 0 14px;}
+  .gaps .gopts.open{display:flex;}
+  .gaps .gopts button{font-family:var(--mono);font-size:11px;letter-spacing:.05em;color:var(--g60);background:none;border:1px solid var(--g25);border-radius:999px;padding:6px 12px;cursor:pointer;}
+  .gaps .gopts button.sel{color:var(--bg);background:var(--ink);border-color:var(--ink);}
+  .gaps .gacts{display:flex;align-items:center;gap:22px;margin-top:26px;}
+  .gaps .gsend{font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--bg);background:var(--ink);border:0;border-radius:999px;padding:10px 22px;cursor:pointer;}
+  .gaps .gskip{font-family:var(--mono);font-size:11px;letter-spacing:.06em;color:var(--g40);background:none;border:0;cursor:pointer;border-bottom:1px dotted var(--g25);padding:0;}
+  .gaps .gskip:hover{color:var(--ink);}
+  @media (max-width:640px){ .gaps .gl{font-size:13.5px;} .gaps input.gt{width:11ch;} }
   .hp{position:absolute;left:-5000px;top:0;opacity:0;pointer-events:none;}
 
   /* ---------- page views ---------- */
@@ -1319,7 +1339,7 @@
     <div class="pnum">— PRIVACY</div>
     <h1>what this site keeps</h1>
     <p>this site is run by sound of fractures, london. it keeps three things:</p>
-    <p>your email, only if you give it — for the occasional email, or to reply to you.</p>
+    <p>your email, only if you give it — for the occasional email, or to reply to you. if you fill in the gaps after signing up, those answers stay with it, only for jamie to read.</p>
     <p>your trail — the coloured line you draw as you wander, the name you give it, the continent your device's clock is set to, and where you arrived from (instagram, substack…). trails are shared on the map; your email never is.</p>
     <p>which links get tapped, counted without names.</p>
     <p>your memory, if you leave one — a voice note, with the name and place you choose. others hear it only once jamie has listened to it. if you add your email, it is kept only so jamie can find you if he uses your memory, and it is never shown.</p>
@@ -3134,8 +3154,10 @@ const VERSIONS=[
    t:'when you record, the music falls silent so only your voice is kept.'},
   {v:'v125', d:'7 dec 2026', url:'https://sof-studio-v125.vercel.app',
    t:'leaving a memory can come with an email, kept only so jamie can find you.'},
-  {v:'v126', d:'now', url:null,
+  {v:'v126', d:'7 dec 2026', url:'https://sof-studio-v126.vercel.app',
    t:'the writing branch keeps itself current with the newest posts from the substack.'},
+  {v:'v127', d:'now', url:null,
+   t:'test: after signing up, a few gaps to fill in, or skip.'},
 ];
 dirHTML += `<div class="dir-sect"><h2>07 <span class="big">versions</span></h2>
   <div class="dir-note">this site is made in public and every version stays live. each row opens the site as it was.</div>`;
@@ -3376,9 +3398,10 @@ document.getElementById('fnForm').addEventListener('submit',e=>{
   const email=(document.getElementById('fnEmail').value||'').trim();
   sbSignup(email,'signup',null,ok=>{
     if(ok){
-      document.getElementById('fnText').textContent='welcome — you’re on the list. and your trail is on the map, waiting to be named.';
-      document.getElementById('fnForm').style.display='none';
-      setTimeout(closeFlowNote, 2800);
+      closeFlowNote();
+      document.getElementById('signupBox').classList.add('open');
+      signupView.classList.add('open');
+      showGaps(email);
     } else {
       const inp=document.getElementById('fnEmail');
       inp.value=''; inp.placeholder='hmm — check the address?';
@@ -3516,13 +3539,88 @@ document.getElementById('workForm').addEventListener('submit',e=>{
   });
 });
 
+/* ---------- after signing up: fill in the gaps (v127) ----------
+   a few optional blanks, sentence by sentence. answers go to supabase (site_signup_answers),
+   only for an address that has just joined. skip is always there. */
+const GAPS=[
+  {k:'hear', multi:1, pre:'i want to hear about', ph:'…', opts:['just music','behind the scenes','writing on being a creator','everything']},
+  {k:'city', text:1, pre:'i live in', ph:'your city', list:['london','manchester','bristol','brighton','birmingham','leeds','liverpool','glasgow','berlin','amsterdam','paris','lisbon','new york','los angeles','toronto','melbourne','sydney','tokyo']},
+  {k:'via', pre:'i found my way here via', ph:'…', opts:['instagram','substack','spotify','google search','a friend','somewhere else']},
+  {k:'song', text:1, pre:'my favourite song right now is', ph:'…', wide:1},
+  {k:'event', pre:'i', post:'an alone together event', ph:'…', opts:['came to','want to come to','have not been to']},
+  {k:'support', multi:1, pre:'i’m interested in supporting by', ph:'…', opts:['listening','learning about paid subscriptions','becoming a patron','being part of seams studio']},
+];
+function showGaps(email){
+  const box=document.getElementById('signupBox');
+  const ans={hear:[], support:[]};
+  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  let html='<div class="gaps"><div class="ghead">welcome. you’re on the list.</div>'+
+    '<div class="gsub">fill in the gaps, if you like. it helps me know who’s here.</div>';
+  GAPS.forEach(g=>{
+    html+='<div class="gl">'+esc(g.pre)+' ';
+    if(g.text){
+      html+='<input class="gt" data-k="'+g.k+'" maxlength="'+(g.k==='song'?120:60)+'" placeholder="'+esc(g.ph)+'"'+(g.list?' list="gapList-'+g.k+'"':'')+(g.wide?' style="width:22ch"':'')+'>';
+      if(g.list) html+='<datalist id="gapList-'+g.k+'">'+g.list.map(c=>'<option value="'+esc(c)+'">').join('')+'</datalist>';
+    } else {
+      html+='<button type="button" class="gb empty" data-k="'+g.k+'">'+esc(g.ph)+'</button>';
+    }
+    if(g.post) html+=' '+esc(g.post);
+    html+='.</div>';
+    if(g.opts) html+='<div class="gopts" data-k="'+g.k+'">'+g.opts.map(o=>'<button type="button" data-v="'+esc(o)+'">'+esc(o)+'</button>').join('')+'</div>';
+  });
+  html+='<div class="gacts"><button type="button" class="gsend">done</button><button type="button" class="gskip">skip</button></div></div>';
+  box.innerHTML=html;
+  const q=s=>box.querySelector(s);
+  const label=g=>{
+    const v=ans[g.k];
+    const b=q('.gb[data-k="'+g.k+'"]');
+    const txt=g.multi? (v.length? v.join(', ') : '') : (v||'');
+    b.textContent=txt||g.ph; b.classList.toggle('empty',!txt);
+  };
+  GAPS.filter(g=>g.opts).forEach(g=>{
+    const b=q('.gb[data-k="'+g.k+'"]'), row=q('.gopts[data-k="'+g.k+'"]');
+    b.onclick=()=>{ const o=!row.classList.contains('open');
+      box.querySelectorAll('.gopts.open').forEach(r=>r.classList.remove('open')); box.querySelectorAll('.gb.on').forEach(x=>x.classList.remove('on'));
+      row.classList.toggle('open',o); b.classList.toggle('on',o); };
+    row.querySelectorAll('button').forEach(o=>o.onclick=()=>{
+      const v=o.dataset.v;
+      if(g.multi){
+        let a=ans[g.k];
+        if(v==='everything' && g.k==='hear') a = a.includes('everything')? [] : ['everything'];
+        else { a=a.filter(x=>x!=='everything'); a = a.includes(v)? a.filter(x=>x!==v) : a.concat(v); }
+        ans[g.k]=a;
+        row.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',a.includes(x.dataset.v)));
+      } else {
+        ans[g.k]= ans[g.k]===v? '' : v;
+        row.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x.dataset.v===ans[g.k]));
+        row.classList.remove('open'); b.classList.remove('on');
+      }
+      label(g);
+    });
+  });
+  const close=(thanks)=>{
+    box.innerHTML='<div class="done">'+(thanks?'thank you. that’s noted.':'welcome. you’re on the list.')+'<br>'+
+      '<a class="alt" href="https://soundoffractures.substack.com" target="_blank" rel="noopener">read the writing so far ↗</a></div>';
+  };
+  q('.gskip').onclick=()=>close(false);
+  q('.gsend').onclick=()=>{
+    const city=(q('input.gt[data-k="city"]').value||'').trim(), song=(q('input.gt[data-k="song"]').value||'').trim();
+    const any=ans.hear.length||ans.support.length||ans.via||ans.event||city||song;
+    if(!any){ close(false); return; }
+    const id=(crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16);}));
+    q('.gsend').textContent='…';
+    fetch(SB_URL+'/rest/v1/rpc/add_signup_answers',{method:'POST',headers:SB_HDRS,body:JSON.stringify({
+      p_id:id, p_email:email, p_hear:ans.hear, p_city:city, p_via:ans.via||null, p_song:song, p_event:ans.event||null, p_support:ans.support})})
+      .then(r=>r.json()).then(ok=>close(ok===true)).catch(()=>close(false));
+  };
+}
+
 document.getElementById('signupForm').addEventListener('submit',e=>{
   e.preventDefault();
   const hp=document.getElementById('suWeb');
   const email=(document.getElementById('suEmail').value||'').trim();
   const finish=()=>{
-    signupBox.innerHTML='<div class="done">welcome — you’re on the list.<br>'+
-      '<a class="alt" href="https://soundoffractures.substack.com" target="_blank" rel="noopener">read the writing so far ↗</a></div>';
+    showGaps(email);
     addWaypoint('writing',(Math.random()-.5)*60,(Math.random()-.5)*44);
   };
   if(hp && hp.value){ finish(); return; }   /* bots think they succeeded */
