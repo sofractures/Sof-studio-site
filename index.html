@@ -2914,20 +2914,20 @@ const DIRECTORY = [
 
 const dirRoot=document.getElementById('dirRoot');
 let dirHTML = `<div class="dir-intro">jamie reddington (sound of fractures) is a uk-based artist and researcher working at the intersection of music, memory, and participation.<br>the index — every project, record, film and essay, in one place.</div>`;
-DIRECTORY.forEach(s=>{
-  dirHTML += `<div class="dir-sect"><h2>${s.num} <span class="big">${s.title}</span></h2>`;
+function dirSectHTML(s){
+  let o = `<div class="dir-sect" data-sect="${s.num}"><h2>${s.num} <span class="big">${s.title}</span></h2>`;
   s.groups.forEach(gr=>{
-    if(gr.g) dirHTML += `<div class="dir-group">${gr.g}</div>`;
+    if(gr.g) o += `<div class="dir-group">${gr.g}</div>`;
     gr.items.forEach(it=>{
       if(it.outs){
-        dirHTML += `<div class="card outs">
+        o += `<div class="card outs">
         <span class="thumb">${it.outs.map(o=>`<a href="${o.url}" target="_blank" rel="noopener" aria-label="${o.n}" title="${o.n}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SI_PATHS[o.ic]}"/></svg></a>`).join('')}</span>
         <span class="meta"><span class="t">${it.t}</span><span class="src">${it.outs.map(o=>`<a href="${o.url}" target="_blank" rel="noopener">${o.n}</a>`).join(' · ')}</span></span>
         <span class="arrow">↗</span>
       </div>`;
         return;
       }
-      dirHTML += it.still
+      o += it.still
       ? `<div class="card still">
         <span class="thumb"><span class="noimg">${it.ph||''}</span></span>
         <span class="meta"><span class="t">${it.ft||it.t}</span><span class="src">${it.s}</span></span>
@@ -2940,9 +2940,10 @@ DIRECTORY.forEach(s=>{
       </a>`;
     });
   });
-  if(s.note) dirHTML += `<div class="dir-note">${s.note}</div>`;
-  dirHTML += `</div>`;
-});
+  if(s.note) o += `<div class="dir-note">${s.note}</div>`;
+  return o + `</div>`;
+}
+DIRECTORY.forEach(s=>{ dirHTML += dirSectHTML(s); });
 
 /* ---------- versions: the site keeping its own history ----------
    every deployed version stays live at its own url. this is the curated
@@ -3131,8 +3132,10 @@ const VERSIONS=[
    t:'memories go live: the microphone opens onto the memory network, and a voice left here plays inside the music.'},
   {v:'v124', d:'24 nov 2026', url:'https://sof-studio-v124.vercel.app',
    t:'when you record, the music falls silent so only your voice is kept.'},
-  {v:'v125', d:'now', url:null,
+  {v:'v125', d:'7 dec 2026', url:'https://sof-studio-v125.vercel.app',
    t:'leaving a memory can come with an email, kept only so jamie can find you.'},
+  {v:'v126', d:'now', url:null,
+   t:'the writing branch keeps itself current with the newest posts from the substack.'},
 ];
 dirHTML += `<div class="dir-sect"><h2>07 <span class="big">versions</span></h2>
   <div class="dir-note">this site is made in public and every version stays live. each row opens the site as it was.</div>`;
@@ -3151,6 +3154,33 @@ dirHTML += `</div>`;
 dirHTML += `<div class="dir-priv"><a class="toPriv" href="?go=privacy">privacy</a></div>`;
 
 dirRoot.innerHTML = dirHTML;
+
+/* ---------- writing, kept current (v126) ----------
+   the writing branch shows the newest posts from the substack, fetched through /api/substack
+   (vercel asks substack at most once an hour). if that fails, the hand-picked list stays.
+   guest pieces on other publications (music x) stay at the end. */
+(function liveWriting(){
+  const KEEP=[L.wAudience];   /* written elsewhere, so not in the feed */
+  const N=8;
+  const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const ok=u=>typeof u==='string' && /^https:\/\/soundoffractures\.substack\.com\/p\/[\w-]+/.test(u);
+  const okImg=u=>typeof u==='string' && /^https:\/\/substackcdn\.com\//.test(u);
+  fetch('/api/substack').then(r=>r.ok?r.json():null).then(d=>{
+    if(!d || !Array.isArray(d.posts)) return;
+    const posts=d.posts.filter(p=>ok(p.url) && p.title).slice(0,N).map(p=>({
+      t:esc(String(p.title).toLowerCase()), s:'substack', url:p.url.split('?')[0], img:okImg(p.img)?p.img:undefined, live:1 }));
+    if(posts.length<3) return;   /* something's off: keep the hand-picked list */
+    const leaves=posts.concat(KEEP.filter(k=>k && !posts.some(p=>p.url===k.url)));
+    SECTIONS.writing.leaves=leaves;
+    const ds=DIRECTORY.find(s=>s.title==='writing');
+    if(ds){
+      ds.groups=[{g:null, items:leaves}];
+      const el=dirRoot.querySelector('.dir-sect[data-sect="'+ds.num+'"]');
+      if(el) el.outerHTML=dirSectHTML(ds);
+    }
+  }).catch(()=>{});
+})();
+
 dirRoot.addEventListener('click',e=>{
   const c=e.target.closest('.card');
   if(c && c.dataset.yt){ e.preventDefault(); playYt(c.dataset.yt, c.dataset.t||''); }
