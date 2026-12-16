@@ -44,8 +44,10 @@
   .ix a.f{text-decoration:none;cursor:pointer;}
   .ix a.f:hover{color:#d24a4a;}
   .ix svg{position:absolute;inset:-40px -60px;width:calc(100% + 120px);height:calc(100% + 80px);overflow:visible;pointer-events:none;}
-  .ix polyline{fill:none;stroke:rgba(242,242,240,.26);stroke-width:1px;vector-effect:non-scaling-stroke;
-               stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw 2.6s cubic-bezier(.6,0,.2,1) .5s forwards;}
+  /* the thread is a basting stitch: a faded running stitch, the temporary kind that shows how a thing is put together */
+  .ix polyline{fill:none;}
+  .ix polyline.st{stroke:rgba(242,242,240,.2);stroke-width:1px;stroke-dasharray:7 5;}
+  .ix polyline.mk{stroke:#fff;stroke-width:8px;stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw 2.6s cubic-bezier(.6,0,.2,1) .5s forwards;}
   .ix .plus{position:absolute;color:#d24a4a;font-weight:400;font-size:2em;line-height:1;transform:translate(-50%,-55%);opacity:0;animation:fade .9s ease 1.6s forwards;}
   @keyframes draw{to{stroke-dashoffset:0;}}
   .ix .reg{position:absolute;color:var(--g25);font-weight:400;font-size:18px;line-height:1;opacity:0;animation:fade 1.2s ease 2.4s forwards;}
@@ -134,16 +136,16 @@
 
 <main id="home">
   <div class="ix" id="ix" aria-label="seams: scenes, alone together, stories">
-    <svg aria-hidden="true"><polyline/></svg>
+    <svg aria-hidden="true"><defs><mask id="reveal" maskUnits="userSpaceOnUse" x="-5000" y="-5000" width="20000" height="20000"><polyline class="mk"/></mask></defs><polyline class="st" mask="url(#reveal)"/></svg>
     <div class="r"><a class="f" href="?go=projects" data-go="projects" style="--x:0%;animation-delay:0.15s">SCENES</a><span class="f dim" style="--x:21%;--m:30%;animation-delay:0.22s">PROJECT 001</span><span class="f" style="--x:40%;--m:64%;animation-delay:0.29s">ALBUM</span><span class="f d" style="--x:58%;animation-delay:0.36s">351 MEMORIES</span><span class="f dim d" style="--x:84%;animation-delay:0.43s">LONDON</span></div>
-    <div class="r"><span class="f" style="--x:0%;animation-delay:0.50s">E</span><span class="f dim d" style="--x:36%;animation-delay:0.57s">INSTRUCTION NO. 04</span><span class="f" style="--x:70%;--m:64%;animation-delay:0.64s">( 1 )</span></div>
+    <div class="r"><span class="f" style="--x:0%;animation-delay:0.50s">E</span><span class="f" style="--x:70%;--m:64%;animation-delay:0.64s">( 1 )</span></div>
     <div class="r"><a class="f" href="?go=projects" data-go="projects" style="--x:0%;animation-delay:0.71s">ALONE TOGETHER</a><span class="f dim" style="--x:37%;--m:30%;animation-delay:0.78s">PROJECT 002</span><span class="f" style="--x:56%;--m:64%;animation-delay:0.85s">LIVE WORK</span><span class="f d" style="--x:74%;animation-delay:0.92s">EXHIBITION</span><span class="f dim d" style="--x:89%;animation-delay:0.99s">SOCIAL SPACE</span></div>
-    <div class="r"><span class="f" style="--x:0%;animation-delay:1.06s">M</span><span class="f dim" style="--x:30%;--m:30%;animation-delay:1.13s">VERSION 12</span><span class="f" style="--x:62%;--m:64%;animation-delay:1.20s">( A )</span><span class="f dim d" style="--x:82%;animation-delay:1.27s">16.12.26</span></div>
+    <div class="r"><span class="f" style="--x:0%;animation-delay:1.06s">M</span><span class="f dim" style="--x:30%;--m:30%;animation-delay:1.13s">VERSION 13</span><span class="f" style="--x:62%;--m:64%;animation-delay:1.20s">( A )</span><span class="f dim d" style="--x:82%;animation-delay:1.27s">16.12.26</span></div>
     <div class="r"><a class="f" href="?go=projects" data-go="projects" style="--x:0%;animation-delay:1.34s">STORIES</a><span class="f dim" style="--x:21%;--m:30%;animation-delay:1.41s">PROJECT 003</span><span class="f d" style="--x:44%;animation-delay:1.48s">RECORD</span><span class="f" style="--x:60%;--m:62%;animation-delay:1.55s">CONVERSATIONS</span><span class="f dim d" style="--x:84%;animation-delay:1.62s">WORK IN PROGRESS</span></div>
     <span class="reg" style="left:-44px;top:-34px">+</span><span class="reg" style="right:-44px;top:-34px">+</span><span class="reg" style="left:-44px;bottom:-30px">+</span><span class="reg" style="right:-44px;bottom:-30px">+</span>
     <span class="plus" id="plus" aria-hidden="true">+</span>
   </div>
-  <div class="foot" aria-hidden="false"><span class="ins" id="ins"></span><span class="ver">working version 12 · 16.12.26</span></div>
+  <div class="foot" aria-hidden="false"><span></span><span class="ver">working version 13 · 16.12.26</span></div>
 </main>
 
 <nav id="menu" aria-hidden="true">
@@ -239,9 +241,9 @@
 
 /* the thread: one line through the fragments, row by row, like a hand joining words on a page */
 (()=>{
-  const ix=document.getElementById('ix'), svg=ix.querySelector('svg'), pl=svg.querySelector('polyline'), plus=document.getElementById('plus');
+  const ix=document.getElementById('ix'), svg=ix.querySelector('svg'), pl=svg.querySelector('polyline.st'), mk=svg.querySelector('polyline.mk'), plus=document.getElementById('plus');
   // the thread lands on letters: [row, fragment, character, where on the letter]. it passes through S E A M S down the edge.
-  const PATH=[[0,0,0,'b'],[0,2,1,'t'],[0,3,4,'b'],[0,4,0,'t'],[1,2,2,'b'],[1,1,0,'t'],[1,0,0,'b'],
+  const PATH=[[0,0,0,'b'],[0,2,1,'t'],[0,3,4,'b'],[0,4,0,'t'],[1,1,2,'b'],[1,0,0,'b'],
               [2,0,0,'t'],[2,1,8,'b'],[2,2,0,'t'],[2,3,5,'b'],[2,4,7,'t'],[3,3,0,'b'],[3,2,2,'t'],[3,1,1,'b'],[3,0,0,'t'],
               [4,0,0,'b'],[4,2,1,'t'],[4,3,5,'b'],[4,4,0,'t']];
   function charPt(el,ci,where,sb){
@@ -262,21 +264,13 @@
       pts.push(pt);
     });
     if(pts.length){ pts.unshift([pts[0][0]-60,pts[0][1]+90]); pts.push([pts[pts.length-1][0]+40,pts[pts.length-1][1]-80]); }
-    pl.setAttribute('points',pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' '));
+    const P=pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' '); pl.setAttribute('points',P); mk.setAttribute('points',P);
     let L=0; for(let k=1;k<pts.length;k++) L+=Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]);
-    pl.style.setProperty('--len',Math.ceil(L)+'px');
+    mk.style.setProperty('--len',Math.ceil(L)+'px');
     if(plusAt){ plus.style.left=(plusAt[0]+sb.left-b.left)+'px'; plus.style.top=(plusAt[1]+sb.top-b.top)+'px'; }
   }
   (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(draw);
-  let t; addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>{pl.style.animation='none';draw();},120);});
-})();
-
-/* instruction no. 04, typed out once the thread has drawn */
-(()=>{
-  const el=document.getElementById('ins'), head='instruction no. 04', line='ask someone about a song they can no longer listen to.';
-  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
-  if(reduce){ el.innerHTML=`<b>${head}</b>${line}`; return; }
-  let k=0; setTimeout(function type(){ k++; el.innerHTML=`<b>${head}</b>${line.slice(0,k)}<i></i>`; if(k<line.length) setTimeout(type,38+Math.random()*50); },3200);
+  let t; addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>{mk.style.animation='none';draw();},120);});
 })();
 </script>
 </body>
