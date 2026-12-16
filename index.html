@@ -69,22 +69,16 @@
   .start span{display:inline-block;animation:flick 4.2s steps(1) 4s infinite;}
   .start:hover span{color:var(--ink);animation:none;}
   @keyframes flick{0%{opacity:1}3%{opacity:.25}5%{opacity:1}7%{opacity:.4}9%{opacity:1}48%{opacity:1}50%{opacity:.55}52%{opacity:1}81%{opacity:1}82%{opacity:.2}83%{opacity:.9}86%{opacity:.3}88%{opacity:1}}
-  #deck{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(1120px,92vw);z-index:6;display:none;
-        font-family:var(--mono);text-transform:uppercase;letter-spacing:.01em;font-size:clamp(10px,1.15vw,14px);line-height:1.6;}
-  #deck.on{display:block;}
-  #deck .w{position:absolute;white-space:nowrap;font-weight:700;color:var(--ink);clip-path:inset(0 100% 0 0);}
-  #deck .w.dim{font-weight:400;color:var(--g60);}
-  #deck .w.wrap{white-space:normal;}
-  #deck .w.c{transform:translateX(-50%);text-align:center;}
-  #deck .pk{position:absolute;font-weight:400;font-size:2em;line-height:1;transform:translate(-50%,-50%);color:var(--g60);opacity:0;}
-  #deck .pk.red{color:#d24a4a;}
-  #deck svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;}
-  #deck path{fill:none;stroke:rgba(242,242,240,.32);stroke-width:1px;}
-  #deck path.dash{stroke-dasharray:5 5;}
-  #deck .rule{position:absolute;left:0;right:0;height:1px;background:rgba(242,242,240,.22);transform-origin:0 50%;transform:scaleX(0);}
-  #deck button.bk{position:absolute;background:none;border:0;padding:4px 0;cursor:pointer;font:inherit;font-weight:700;text-transform:uppercase;color:var(--ink);opacity:0;}
-  #deck button.bk:hover{color:#d24a4a;}
-  @media (max-width:640px){ #deck{font-size:10.5px;line-height:1.55;} .start{font-size:10.5px;} }
+  .ix.mapping a.f{pointer-events:none;}
+  .ix .map{position:absolute;inset:0;pointer-events:none;}
+  .ix .map .w{position:absolute;white-space:nowrap;font-weight:700;color:var(--ink);clip-path:inset(0 100% 0 0);}
+  .ix .map .w.dim{font-weight:400;color:var(--g60);}
+  .ix .map svg{position:absolute;inset:-40px -60px;width:calc(100% + 120px);height:calc(100% + 80px);overflow:visible;}
+  .ix .map polyline{fill:none;stroke:rgba(242,242,240,.26);stroke-width:1px;vector-effect:non-scaling-stroke;}
+  .ix .map .pk{position:absolute;color:#d24a4a;font-weight:400;font-size:2em;line-height:1;transform:translate(-50%,-55%);opacity:0;}
+  .ix .map button{position:absolute;pointer-events:auto;background:none;border:0;padding:4px 0;cursor:pointer;font:inherit;font-weight:700;text-transform:uppercase;color:var(--ink);opacity:0;}
+  .ix .map button:hover{color:#d24a4a;}
+  @media (max-width:640px){ .start{font-size:10.5px;} }
   .logo{display:block;height:clamp(22px,2.4vw,30px);width:auto;cursor:pointer;}
   .under{margin-top:clamp(18px,3vw,34px);font-size:10px;letter-spacing:.24em;color:var(--g40);text-transform:uppercase;
          opacity:0;animation:fade 1.2s ease 1.1s forwards;}
@@ -164,7 +158,6 @@
     <span class="plus" id="plus" aria-hidden="true">+</span>
     <div class="pv" id="pv" aria-live="polite"><span class="th"></span><span class="mt"></span><div class="tx"></div><button type="button" id="pvBack">← index</button></div>
   </div>
-  <div id="deck" aria-live="polite"></div>
 </main>
 <button class="start" id="startBtn" type="button"><span>start</span></button>
 
@@ -352,105 +345,79 @@
   if(p0&&PROJ[p0]){ const el=ix.querySelector(`[data-p="${p0}"]`); (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>open(p0,el,true)); }
 })();
 
-/* ---------- the studio map: start, the index lets go, slide 01 forms ---------- */
+/* ---------- the studio map, slide 01: the project names move into a line, the rest is drawn in ---------- */
 (()=>{
-  const btn=document.getElementById('startBtn'), deck=document.getElementById('deck'), ix=document.getElementById('ix');
+  const btn=document.getElementById('startBtn'), ix=document.getElementById('ix');
   const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches, E='cubic-bezier(.76,0,.24,1)';
   const T=(d,dl=0,e=E)=>({duration:reduce?1:d,delay:reduce?0:dl,easing:e,fill:'both'});
-  let open=false, busy=false;
-  const idx=()=>[...ix.querySelectorAll('.f,.plus,svg')];
-
-  // slide 01, from "how seams works". x in % of width (desktop) and y in px; m = phone position [x px, y px]
-  const S1={
-    h:{d:550,m:660},
-    words:[
-      {t:'sound of fractures · seams',dim:1,d:[0,0],m:[0,0],at:0},
-      {t:'the next chapter',d:[0,26],m:[0,22],at:120},
-      {t:"the things i'm most excited to make don't fit the usual shape of a music career. each project opens up the next one.",dim:1,wrap:'min(520px,46%)',mw:'100%',d:[0,58],m:[0,50],at:260},
-      {t:'01 / 04',dim:1,d:[100,0,'r'],m:[100,0,'r'],at:0},
-    ],
-    nodes:[
-      {k:'then',name:'scenes',sub:'fans helped make a release',d:[11,410],m:[6,190]},
-      {k:'now',name:'alone together + seams',sub:'268 guests and a studio',d:[36,352],m:[6,265],red:1},
-      {k:'next',name:'stories',sub:'the most ambitious yet',d:[62,282],m:[6,340]},
-    ],
-    start:{d:[0,422],m:[6,150]},
-    far:{t:'where it could go',lines:['international exhibitions','ambitious original records','installations','cultural partnerships','a research practice'],d:[76,150],m:[6,412]},
-    foot:{d:496,m:560,lines:[['why now','a body of work is taking shape, and the studio gives it time'],['the invitation','be part of it early, starting with stories']]},
-  };
-
-  function build(S){
-    const W=deck.getBoundingClientRect().width, ph=W<560, H=ph?S.h.m:S.h.d; deck.style.height=H+'px'; deck.innerHTML='';
-    const X=v=>ph?v:W*v/100, P=o=>ph?o.m:o.d, add=(t,cls,x,y,at,extra='')=>{ const e=document.createElement('div'); e.className='w '+(cls||''); e.textContent=t;
-      e.style.cssText=`left:${x}px;top:${y}px;${extra}`; e.dataset.at=at; deck.appendChild(e); return e; };
-    S.words.forEach(w=>{ const [x,y,al]=P(w); const e=add(w.t,(w.dim?'dim ':'')+(w.wrap?'wrap':''),al==='r'?0:X(x),y,w.at,w.wrap?`width:${ph?w.mw:w.wrap};`:'');
-      if(al==='r'){ e.style.left='auto'; e.style.right='0'; } });
-    // the thread through then / now / next
-    const pts=[[X(P(S.start)[0])-(ph?0:0),P(S.start)[1]],...S.nodes.map(n=>[X(P(n)[0]),P(n)[1]])];
-    if(!ph) pts[0][0]=0;
-    let d=`M${pts[0][0]},${pts[0][1]}`;
-    for(let i=0;i<pts.length-1;i++){ const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;
-      d+=` C${p1[0]+(p2[0]-p0[0])/6},${p1[1]+(p2[1]-p0[1])/6} ${p2[0]-(p3[0]-p1[0])/6},${p2[1]-(p3[1]-p1[1])/6} ${p2[0]},${p2[1]}`; }
-    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'); svg.setAttribute('width',W); svg.setAttribute('height',H);
-    const main=document.createElementNS(svg.namespaceURI,'path'); main.setAttribute('d',d); svg.appendChild(main);
-    const nx=pts[pts.length-1], [fx,fy]=P(S.far), fX=X(fx);
-    const br=document.createElementNS(svg.namespaceURI,'path'); br.setAttribute('class','dash');
-    br.setAttribute('d',ph?`M${nx[0]},${nx[1]} L${nx[0]},${fy-6}`:`M${nx[0]},${nx[1]} C${nx[0]+60},${nx[1]-10} ${fX-70},${fy+60} ${fX-14},${fy+8}`);
-    svg.appendChild(br); deck.prepend(svg);
-    // nodes and their words
-    const t0=900;
-    S.nodes.forEach((n,i)=>{ const [x,y]=[X(P(n)[0]),P(n)[1]], at=t0+(i+1)*520;
-      const pk=document.createElement('span'); pk.className='pk'+(n.red?' red':''); pk.textContent='+'; pk.style.left=x+'px'; pk.style.top=y+'px'; pk.dataset.at=at; deck.appendChild(pk);
-      if(ph){ add(n.k,'dim',x+18,y-11,at); add(n.name,'',x+18+n.k.length*0.62*14+10,y-11,at+80); add(n.sub,'dim',x+18,y+9,at+160); }
-      else { add(n.k,'dim c',x,y-38,at); add(n.name,'c',x,y+14,at+80); add(n.sub,'dim c',x,y+36,at+160); }
-    });
-    // where it could go
-    const fa=t0+4*520+300;
-    add(S.far.t,'',ph?fX+18:fX,fy,fa); S.far.lines.forEach((l,i)=>add(l,'dim',ph?fX+18:fX,fy+(i+1)*(ph?17:24),fa+150+i*110));
-    // the footer
-    const fy0=P(S.foot) , ru=document.createElement('div'); ru.className='rule'; ru.style.top=fy0+'px'; ru.dataset.at=fa+800; deck.appendChild(ru);
-    S.foot.lines.forEach(([a,b],i)=>{ const y=fy0+16+i*(ph?56:26); add(a,'',0,y,fa+1000+i*260);
-      add(b,'dim'+(ph?' wrap':''),ph?0:(a.length+1.4)*0.6*parseFloat(getComputedStyle(deck).fontSize),ph?y+17:y,fa+1080+i*260,ph?'width:100%;':''); });
-    const bk=document.createElement('button'); bk.className='bk'; bk.type='button'; bk.textContent='← index'; bk.style.left='0'; bk.style.top=(H+18)+'px'; bk.dataset.at=fa+1900; bk.onclick=close; deck.appendChild(bk);
-    return {main,br};
-  }
-  function play({main,br},instant){
-    const k=instant?0:1;
-    deck.querySelectorAll('.w').forEach(e=>e.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'}],T(900*k,(+e.dataset.at+700)*k,'cubic-bezier(.6,0,.2,1)')));
-    deck.querySelectorAll('.pk').forEach(e=>e.animate([{opacity:0,transform:'translate(-50%,-50%) scale(.4)'},{opacity:1,transform:'translate(-50%,-50%) scale(1)'}],T(500*k,(+e.dataset.at+600)*k)));
-    const L=main.getTotalLength(); main.style.strokeDasharray=L; main.animate([{strokeDashoffset:L},{strokeDashoffset:0}],T(1900*k,1500*k,'cubic-bezier(.45,0,.25,1)'));
-    const bl=br.getTotalLength(); br.style.strokeDasharray='5 5';
-    // the dashed branch is revealed by a growing clip along x/y
-    br.animate([{opacity:0},{opacity:1}],T(700*k,(900+4*520+500)*k));
-    deck.querySelectorAll('.rule').forEach(e=>e.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],T(900*k,(+e.dataset.at+700)*k)));
-    deck.querySelectorAll('.bk').forEach(e=>e.animate([{opacity:0},{opacity:1}],T(500*k,(+e.dataset.at+700)*k)));
+  const wait=ms=>new Promise(r=>setTimeout(r,reduce?0:ms));
+  // where each name goes: x = % across the index, y = rows from the top. left to right, rising, like the slide
+  const SLIDE=[
+    {p:'scenes',        k:'then', x:2,  y:3.4},
+    {p:'alone-together',k:'now',  x:33, y:2.1, add:'\u00a0+ seams'},
+    {p:'stories',       k:'next', x:68, y:0.8},
+  ];
+  let open=false, busy=false, moves=[], layer=null;
+  const rowH=()=>ix.querySelector('.r').getBoundingClientRect().height;
+  const names=()=>SLIDE.map(s=>ix.querySelector(`[data-p="${s.p}"]`));
+  const rest=()=>{ const n=names(); return [...ix.querySelectorAll('.f,.plus,svg')].filter(e=>!n.includes(e)&&!e.closest('.map')); };
+  function charPt(el,ci,where,base){
+    const tn=el.firstChild; const r=document.createRange(); ci=ci<0?tn.length-1:Math.min(ci,tn.length-1); r.setStart(tn,ci); r.setEnd(tn,ci+1);
+    const e=r.getBoundingClientRect(); return [e.left+e.width/2-base.left, (where==='t'?e.top+e.height*.16:e.bottom-e.height*.2)-base.top];
   }
   async function start(){
-    if(busy||open) return; busy=true; open=true;
+    if(busy||open||ix.querySelector('a.f.sel')) return; busy=true; open=true; ix.classList.add('mapping');
     btn.animate([{opacity:1},{opacity:0}],T(400)); btn.style.pointerEvents='none';
-    idx().forEach(e=>e.animate([{opacity:getComputedStyle(e).opacity,filter:'blur(0px)'},{opacity:0,filter:'blur(3px)'}],T(600,Math.random()*400)));
-    setTimeout(()=>{ ix.style.visibility='hidden'; },reduce?0:1100);
-    deck.classList.add('on'); play(build(S1)); busy=false;
+    // 1. everything that isn't a project lets go
+    rest().forEach(e=>e.animate([{opacity:getComputedStyle(e).opacity,filter:'blur(0px)'},{opacity:0,filter:'blur(3px)'}],T(600,Math.random()*400)));
+    // 2. the three names slide, same size, into a rising line
+    const ib=ix.getBoundingClientRect(), rh=rowH();
+    moves=names().map((el,i)=>{ const s=SLIDE[i], b=el.getBoundingClientRect();
+      return el.animate([{transform:'translate(0,0)'},{transform:`translate(${ib.left+ib.width*s.x/100-b.left}px,${ib.top+rh*s.y-b.top}px)`}],T(1100,260+i*120)); });
+    await Promise.all(moves.map(m=>m.finished));
+    // 3. the words around them, the thread through them
+    layer=document.createElement('div'); layer.className='map'; ix.appendChild(layer);
+    const lb=layer.getBoundingClientRect();
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'); const pl=document.createElementNS(svg.namespaceURI,'polyline'); svg.appendChild(pl); layer.appendChild(svg);
+    const sb=svg.getBoundingClientRect(); svg.setAttribute('viewBox',`0 0 ${sb.width} ${sb.height}`);
+    const word=(t,cls,x,y,at)=>{ const w=document.createElement('span'); w.className='w '+cls; w.textContent=t; w.style.left=x+'px'; w.style.top=y+'px'; layer.appendChild(w);
+      w.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'}],T(900,at,'cubic-bezier(.6,0,.2,1)')); return w; };
+    const pts=[]; let extra=null;
+    names().forEach((el,i)=>{ const s=SLIDE[i], b=el.getBoundingClientRect();
+      word(s.k,'dim',b.left-lb.left,b.top-lb.top-rh*.95,300+i*260);
+      if(s.add) extra=word(s.add,'',b.right-lb.left,b.top-lb.top,500+i*260);
+      pts.push(charPt(el,0,'b',sb)); pts.push(charPt(extra&&s.add?extra:el,-1,'t',sb));
+    });
+    pts.unshift([pts[0][0]-60,pts[0][1]+70]); pts.push([pts[pts.length-1][0]+50,pts[pts.length-1][1]-60]);
+    pl.setAttribute('points',pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' '));
+    let L=0; for(let k=1;k<pts.length;k++) L+=Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]);
+    pl.style.strokeDasharray=L; pl.animate([{strokeDashoffset:L},{strokeDashoffset:0}],T(2000,700,'cubic-bezier(.6,0,.2,1)'));
+    // the red + sits on the thread, between then and now
+    const a=pts[2], c=pts[3], pk=document.createElement('span'); pk.className='pk'; pk.textContent='+';
+    pk.style.left=((a[0]+c[0])/2+sb.left-lb.left)+'px'; pk.style.top=((a[1]+c[1])/2+sb.top-lb.top)+'px'; layer.appendChild(pk);
+    pk.animate([{opacity:0},{opacity:1}],T(600,1500));
+    const bk=document.createElement('button'); bk.type='button'; bk.textContent='← index'; bk.style.left='0'; bk.style.top=(rh*5.4)+'px'; bk.onclick=close; layer.appendChild(bk);
+    bk.animate([{opacity:0},{opacity:1}],T(500,2300));
     try{ history.replaceState(null,'','?map=1'); }catch(e){}
+    busy=false;
   }
   async function close(){
     if(busy||!open) return; busy=true;
-    const a=deck.animate([{opacity:1},{opacity:0}],T(450)); await a.finished; a.cancel();
-    deck.classList.remove('on'); deck.innerHTML=''; ix.style.visibility='';
-    idx().forEach(e=>{ e.getAnimations().filter(x=>x.effect.getKeyframes().some(k=>k.filter)).forEach(x=>x.cancel());
+    const f=layer.animate([{opacity:1},{opacity:0}],T(400)); await f.finished; layer.remove(); layer=null;
+    moves.forEach(m=>m.reverse()); await Promise.all(moves.map(m=>m.finished)); moves.forEach(m=>m.cancel()); moves=[];
+    rest().forEach(e=>{ e.getAnimations().filter(x=>x.effect.getKeyframes().some(k=>k.filter)).forEach(x=>x.cancel());
       e.animate([{opacity:0,filter:'blur(3px)'},{opacity:getComputedStyle(e).opacity,filter:'blur(0px)'}],{duration:reduce?1:700,delay:reduce?0:Math.random()*380,easing:E}); });
-    btn.getAnimations().forEach(x=>x.cancel()); btn.style.pointerEvents=''; btn.style.animation='none'; btn.style.opacity=1;
+    btn.getAnimations().forEach(x=>x.cancel()); btn.style.animation='none'; btn.style.opacity=1; btn.style.pointerEvents='';
     btn.animate([{opacity:0},{opacity:1}],{duration:600,delay:500,fill:'backwards'});
+    ix.classList.remove('mapping');
     try{ history.replaceState(null,'',location.pathname); }catch(e){}
     open=false; busy=false;
   }
   btn.onclick=start;
   addEventListener('keydown',e=>{ if(e.key==='Escape'&&open) close(); });
   document.getElementById('logoBtn').addEventListener('click',()=>{ if(open) close(); });
-  let rt; addEventListener('resize',()=>{ if(!open) return; clearTimeout(rt); rt=setTimeout(()=>play(build(S1),true),150); });
-  // a project view hides the start button; it comes back with the index
   new MutationObserver(()=>{ btn.style.visibility=ix.querySelector('a.f.sel')?'hidden':''; }).observe(ix,{subtree:true,attributes:true,attributeFilter:['class']});
-  if(new URLSearchParams(location.search).get('map')) (document.fonts?document.fonts.ready:Promise.resolve()).then(start);
+  if(new URLSearchParams(location.search).get('map')) (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(start,400));
 })();
 </script>
 </body>
