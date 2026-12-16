@@ -351,12 +351,13 @@
   const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches, E='cubic-bezier(.76,0,.24,1)';
   const T=(d,dl=0,e=E)=>({duration:reduce?1:d,delay:reduce?0:dl,easing:e,fill:'both'});
   const wait=ms=>new Promise(r=>setTimeout(r,reduce?0:ms));
-  // where each name goes: x = % across the index, y = rows from the top. left to right, rising, like the slide
+  // where each name goes: x = % across the index, y = rows from the top. top left down to bottom right
   const SLIDE=[
-    {p:'scenes',        k:'then', x:2,  y:3.4},
-    {p:'alone-together',k:'now',  x:33, y:2.1, add:'\u00a0+ seams'},
-    {p:'stories',       k:'next', x:68, y:0.8},
+    {p:'scenes',        k:'then', x:0,  y:-1.2},
+    {p:'alone-together',k:'now',  x:24, y:0.6},
+    {p:'stories',       k:'next', x:48, y:2.4},
   ];
+  const FUTURE={k:'future', x:70, y:4.2, lines:['international exhibitions','ambitious original records','installations','cultural partnerships','a research practice']};
   let open=false, busy=false, moves=[], layer=null;
   const rowH=()=>ix.querySelector('.r').getBoundingClientRect().height;
   const names=()=>SLIDE.map(s=>ix.querySelector(`[data-p="${s.p}"]`));
@@ -382,22 +383,27 @@
     const sb=svg.getBoundingClientRect(); svg.setAttribute('viewBox',`0 0 ${sb.width} ${sb.height}`);
     const word=(t,cls,x,y,at)=>{ const w=document.createElement('span'); w.className='w '+cls; w.textContent=t; w.style.left=x+'px'; w.style.top=y+'px'; layer.appendChild(w);
       w.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'}],T(900,at,'cubic-bezier(.6,0,.2,1)')); return w; };
-    const pts=[]; let extra=null;
+    const pts=[];
     names().forEach((el,i)=>{ const s=SLIDE[i], b=el.getBoundingClientRect();
       word(s.k,'dim',b.left-lb.left,b.top-lb.top-rh*.95,300+i*260);
-      if(s.add) extra=word(s.add,'',b.right-lb.left,b.top-lb.top,500+i*260);
-      pts.push(charPt(el,0,'b',sb)); pts.push(charPt(extra&&s.add?extra:el,-1,'t',sb));
+      pts.push(charPt(el,0,'t',sb)); pts.push(charPt(el,-1,'b',sb));
     });
-    pts.unshift([pts[0][0]-60,pts[0][1]+70]); pts.push([pts[pts.length-1][0]+50,pts[pts.length-1][1]-60]);
+    // the future: a label and its list, kept inside the width
+    const fl=word(FUTURE.k,'dim',0,rh*FUTURE.y,1100);
+    const items=FUTURE.lines.map((t,n)=>word(t,'',0,rh*(FUTURE.y+.95+n*.8),1250+n*140));
+    const wmax=Math.max(...items.map(e=>e.getBoundingClientRect().width)), fx=Math.min(lb.width*FUTURE.x/100, lb.width-wmax);
+    [fl,...items].forEach(e=>e.style.left=fx+'px');
+    pts.push(charPt(fl,0,'t',sb)); pts.push(charPt(fl,-1,'b',sb));
+    pts.unshift([pts[0][0]-60,pts[0][1]-70]); pts.push([pts[pts.length-1][0]+46,pts[pts.length-1][1]+34]);
     pl.setAttribute('points',pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' '));
     let L=0; for(let k=1;k<pts.length;k++) L+=Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]);
-    pl.style.strokeDasharray=L; pl.animate([{strokeDashoffset:L},{strokeDashoffset:0}],T(2000,700,'cubic-bezier(.6,0,.2,1)'));
+    pl.style.strokeDasharray=L; pl.animate([{strokeDashoffset:L},{strokeDashoffset:0}],T(2200,700,'cubic-bezier(.6,0,.2,1)'));
     // the red + sits on the thread, between then and now
     const a=pts[2], c=pts[3], pk=document.createElement('span'); pk.className='pk'; pk.textContent='+';
     pk.style.left=((a[0]+c[0])/2+sb.left-lb.left)+'px'; pk.style.top=((a[1]+c[1])/2+sb.top-lb.top)+'px'; layer.appendChild(pk);
     pk.animate([{opacity:0},{opacity:1}],T(600,1500));
-    const bk=document.createElement('button'); bk.type='button'; bk.textContent='← index'; bk.style.left='0'; bk.style.top=(rh*5.4)+'px'; bk.onclick=close; layer.appendChild(bk);
-    bk.animate([{opacity:0},{opacity:1}],T(500,2300));
+    const bk=document.createElement('button'); bk.type='button'; bk.textContent='← index'; bk.style.left='0'; bk.style.top=(rh*(FUTURE.y+1.1+FUTURE.lines.length*.8))+'px'; bk.onclick=close; layer.appendChild(bk);
+    bk.animate([{opacity:0},{opacity:1}],T(500,2700));
     try{ history.replaceState(null,'','?map=1'); }catch(e){}
     busy=false;
   }
