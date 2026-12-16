@@ -328,11 +328,12 @@
     // where the title goes
     const ib=ix.getBoundingClientRect(), eb=el.getBoundingClientRect(), ph=ib.width<640;
     // the centre of the screen: the project becomes the hub of its own network
-    const tx0=innerWidth/2-eb.width/2, ty0=innerHeight*(ph?.4:.42)-eb.height/2;
+    const tx0=innerWidth/2-eb.width/2, ty0=innerHeight*(ph?.36:.4)-eb.height/2;
     const dx=tx0-eb.left, dy=ty0-eb.top;
     // the description sits centred just under it
     const pw=Math.min(ph?300:400,ib.width*(ph?.8:.32)); pv.style.width=pw+'px';
-    pv.style.left=(innerWidth/2-ib.left-pw/2)+'px'; pv.style.top=(ty0-ib.top+eb.height+rowH()*.9)+'px';
+    // the description waits lower down, leaving the middle of the screen to the network
+    pv.style.left=(innerWidth/2-ib.left-pw/2)+'px'; pv.style.top=(innerHeight*(ph?.66:.7)-ib.top)+'px';
     mt.textContent=P.meta||`seams · project ${P.n}`;
     tx.innerHTML=(P.q?`<p class="qq">${P.q}</p>`:'')+P.d.map(x=>typeof x==='string'?`<p>${x}</p>`:`<p class="m">${x.m}</p>`).join('');
     const d=instant?0:1;
@@ -355,30 +356,40 @@
   let lv=null;
   function branches(key,el,d){
     const items=BR[key]||[]; if(!items.length) return;
-    const ib=ix.getBoundingClientRect(), ph=innerWidth<640, n=items.length;
+    const ib=ix.getBoundingClientRect(), ph=innerWidth<640, n=items.length, pb=pv.getBoundingClientRect();
     lv=document.createElement('div'); lv.className='lv'; ix.appendChild(lv);
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'); lv.appendChild(svg);
-    const cw=ph?92:150; lv.style.setProperty('--cw',cw+'px');
+    const cw=ph?88:140; lv.style.setProperty('--cw',cw+'px');
     const eb=el.getBoundingClientRect(), cx=eb.left+eb.width/2, cy=eb.top+eb.height/2;
-    const rx=ph?innerWidth*.34:Math.min(innerWidth*.34,520), ry=ph?innerHeight*.3:innerHeight*.3;
+    // a steady scatter: the same project always falls the same way
+    let seed=[...key].reduce((s,c)=>s*31+c.charCodeAt(0)|0,7);
+    const rnd=()=>{ seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff; };
+    const rx=ph?innerWidth*.36:Math.min(innerWidth*.33,500), ryUp=innerHeight*(ph?.24:.27), ryDn=Math.max(40,(pb.top-24)-cy);
+    const base=-100+rnd()*40;
+    const tn=el.firstChild;
+    const charAt=(k,top)=>{ const r=document.createRange(); k=Math.max(0,Math.min(tn.length-1,k)); r.setStart(tn,k); r.setEnd(tn,k+1); const e=r.getBoundingClientRect(); return [e.left+e.width/2, top?e.top+e.height*.16:e.bottom-e.height*.2]; };
     items.forEach((it,i)=>{
       const a=document.createElement(it.url?'a':'div'); a.className='lf'+(it.img?'':' tx'); if(it.url){ a.href=it.url; a.target='_blank'; a.rel='noopener'; }
       a.innerHTML=(it.img?`<span class="im"><img src="${it.img}" alt="" loading="lazy" onerror="this.remove()"></span>`:'')+'<b></b>';
       a.querySelector('b').textContent=it.t; a.title=it.t+' · '+it.s; lv.appendChild(a);
-      // round the hub, leaving the space below it for the description
-      const ang=(-200+220*(i+.5)/n)*Math.PI/180;
-      let nx=cx+rx*Math.cos(ang), ny=cy+ry*Math.sin(ang);
+      // all the way round, loosely, never square to the page
+      let deg=base+i*360/n+(rnd()-.5)*34; for(const q of [0,90,180,270,360,-90,-180]) if(Math.abs(((deg-q)%360+540)%360-180)<14) deg+=16;
+      const ang=deg*Math.PI/180, s=Math.sin(ang), rr=.72+rnd()*.34;
+      let nx=cx+rx*rr*Math.cos(ang), ny=cy+(s<0?ryUp:ryDn*.85)*rr*s;
       const w=a.offsetWidth, hgt=a.offsetHeight;
-      nx=Math.max(12+w/2,Math.min(innerWidth-12-w/2,nx)); ny=Math.max(70+hgt/2,Math.min(innerHeight-16-hgt/2,ny));
+      nx=Math.max(12+w/2,Math.min(innerWidth-12-w/2,nx)); ny=Math.max(70+hgt/2,Math.min(pb.top-14-hgt/2,ny));
       a.style.left=(nx-w/2-ib.left)+'px'; a.style.top=(ny-hgt/2-ib.top)+'px';
-      // the thread: from the side of the title facing the node, to the nearest edge of the node
-      const c=Math.cos(ang), fx=Math.abs(c)<.35?cx:(c<0?eb.left-6:eb.right+6), fy=Math.abs(c)<.35?eb.top-4:cy;
-      const tx=Math.max(nx-w/2,Math.min(nx+w/2,cx)), ty=Math.max(ny-hgt/2,Math.min(ny+hgt/2,cy));
-      const pts=[[fx-ib.left,fy-ib.top],[tx-ib.left,ty-ib.top]];
-      const pl=document.createElementNS(svg.namespaceURI,'polyline'); pl.setAttribute('points',pts.map(p=>p.join(',')).join(' ')); svg.appendChild(pl);
-      const L=Math.hypot(pts[1][0]-pts[0][0],pts[1][1]-pts[0][1]); pl.style.strokeDasharray=L;
-      pl.animate([{strokeDashoffset:L},{strokeDashoffset:0}],T(900*d,(200+i*140)*d,'cubic-bezier(.6,0,.2,1)'));
-      a.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'}],T(900*d,(800+i*140)*d,'cubic-bezier(.6,0,.2,1)'));
+      // the thread: from a letter of the title to the near corner of the image, with a slight give in the middle like the index
+      const above=ny<cy, k=Math.round((nx-eb.left)/eb.width*(tn.length-1));
+      const f=charAt(k,above), im=a.querySelector('.im')||a.querySelector('b'), r=im.getBoundingClientRect();
+      const t=[nx<cx?r.right:r.left, above?r.bottom:r.top];
+      const mx=(f[0]+t[0])/2, my=(f[1]+t[1])/2, len=Math.hypot(t[0]-f[0],t[1]-f[1]), off=(rnd()-.5)*Math.min(46,len*.22);
+      const m=[mx+off*(t[1]-f[1])/len, my-off*(t[0]-f[0])/len];
+      const pts=[f,m,t].map(p=>[p[0]-ib.left,p[1]-ib.top]);
+      const pl=document.createElementNS(svg.namespaceURI,'polyline'); pl.setAttribute('points',pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' ')); svg.appendChild(pl);
+      let L=0; for(let q=1;q<pts.length;q++) L+=Math.hypot(pts[q][0]-pts[q-1][0],pts[q][1]-pts[q-1][1]); pl.style.strokeDasharray=L;
+      pl.animate([{strokeDashoffset:L},{strokeDashoffset:0}],T(1000*d,(200+i*140)*d,'cubic-bezier(.6,0,.2,1)'));
+      a.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'}],T(900*d,(900+i*140)*d,'cubic-bezier(.6,0,.2,1)'));
     });
   }
   async function close(){
