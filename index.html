@@ -115,7 +115,6 @@
 <main id="home">
   <div class="mark" id="mark" role="button" tabindex="0" aria-label="SEAMS studio. click to bring it together" aria-pressed="false">
     <svg viewBox="0 0 1054 352" aria-hidden="true"></svg>
-    <div class="hint" aria-hidden="true">click</div>
   </div>
 </main>
 
@@ -234,12 +233,11 @@
       i.style.cssText+=`left:${(x-p.x)/p.w*100}%;top:${(y-p.y)/p.h*100}%;width:${w/p.w*100}%;height:${h/p.h*100}%;`;
       el.appendChild(i);
     });
-    mark.insertBefore(el,mark.querySelector('.hint')); p.el=el; p.pl=el.querySelectorAll('i.plus');
+    mark.appendChild(el); p.el=el; p.pl=el.querySelectorAll('i.plus');
   });
   const by=Object.fromEntries(P.map(p=>[p.k,p]));
   const lines=T.map(()=>{const l=document.createElementNS('http://www.w3.org/2000/svg','line');svg.appendChild(l);return l;});
 
-  if(matchMedia('(hover:none)').matches) mark.querySelector('.hint').textContent='tap';
   const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
   let t=0, goal=0, last=performance.now(), t0=last;
   const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
