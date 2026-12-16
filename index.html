@@ -32,8 +32,19 @@
 
   /* the wordmark (placeholder) */
   #home{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;flex-direction:column;}
-  .mark{display:block;width:min(74vw,760px);height:auto;user-select:none;-webkit-user-drag:none;
-        opacity:0;transform:translateY(12px);animation:rise 1.4s var(--ease) .3s forwards;}
+  /* the logo in pieces: scattered and joined by red threads, it comes together on a click */
+  .mark{position:relative;width:min(74vw,760px);aspect-ratio:1054/352;cursor:pointer;outline:none;
+        -webkit-tap-highlight-color:transparent;opacity:0;animation:fade 1.4s ease .3s forwards;}
+  .mark svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;}
+  .mark svg line{stroke:#d24a4a;stroke-linecap:round;vector-effect:non-scaling-stroke;stroke-width:1.6px;}
+  @media (max-width:640px){ .mark{width:88vw;} }
+  .pc{position:absolute;left:0;top:0;will-change:transform;}
+  .pc i{position:absolute;display:block;background:var(--ink);
+        -webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;}
+  .pc i.plus{background:#d24a4a;}
+  .hint{position:absolute;left:0;right:0;top:calc(100% + clamp(28px,6vw,56px));text-align:center;
+        font-size:10px;letter-spacing:.24em;color:var(--g40);text-transform:uppercase;transition:opacity .6s;}
+  .mark.joined .hint{opacity:0;}
   .under{margin-top:clamp(18px,3vw,34px);font-size:10px;letter-spacing:.24em;color:var(--g40);text-transform:uppercase;
          opacity:0;animation:fade 1.2s ease 1.1s forwards;}
   @keyframes rise{to{opacity:1;transform:none;}}
@@ -102,7 +113,10 @@
 </header>
 
 <main id="home">
-  <img class="mark" src="media/seams-logo.png" alt="SEAMS studio" width="1054" height="352">
+  <div class="mark" id="mark" role="button" tabindex="0" aria-label="SEAMS studio. click to bring it together" aria-pressed="false">
+    <svg viewBox="0 0 1054 352" aria-hidden="true"></svg>
+    <div class="hint" aria-hidden="true">click</div>
+  </div>
 </main>
 
 <nav id="menu" aria-hidden="true">
@@ -191,6 +205,70 @@
   addEventListener('keydown',e=>{ if(e.key!=='Escape') return; if(menu.classList.contains('open')) openMenu(false); else show(null); });
   const go=new URLSearchParams(location.search).get('go');
   if(go && document.getElementById(go)) show(go);
+})();
+
+/* ---------- the logo: pieces scattered with threads between them; a click brings them together ---------- */
+(()=>{
+  const W=1054,H=352, mark=document.getElementById('mark'), svg=mark.querySelector('svg');
+  // each piece: where it sits in the finished logo (x,y,w,h in logo units), and where it drifts when apart (centre + scale)
+  const P=[
+    {k:'s1',  parts:[['s1',6,6,189,285],['plus-l',7,154,33,33,1]],      to:[55,250,.5,-6]},
+    {k:'e',   parts:[['e',220,10,154,276]],                              to:[300,40,.5,3]},
+    {k:'a',   parts:[['a',375,10,228,277]],                              to:[525,300,.5,-2]},
+    {k:'m',   parts:[['m',609,11,231,276]],                              to:[790,20,.5,2]},
+    {k:'studio',parts:[['studio',10,316,151,30]],                        to:[790,112,.62,0]},
+    {k:'s2',  parts:[['s2',859,6,189,285],['plus-r',1016,93,32,33,1]],   to:[1005,170,.5,5]},
+  ];
+  // threads, in the order of the sketch: s, e, m, s, a
+  const T=[['s1','e',[.7,.2],[0,.2]],['e','m',[.9,.15],[.1,.1]],['m','s2',[.85,.55],[.15,.3]],['s2','a',[.2,.7],[.7,.75]]];
+  P.forEach(p=>{
+    const xs=p.parts.map(q=>q[1]),ys=p.parts.map(q=>q[2]);
+    p.x=Math.min(...xs); p.y=Math.min(...ys);
+    p.w=Math.max(...p.parts.map(q=>q[1]+q[3]))-p.x; p.h=Math.max(...p.parts.map(q=>q[2]+q[4]))-p.y;
+    p.cx=p.x+p.w/2; p.cy=p.y+p.h/2;
+    const el=document.createElement('div'); el.className='pc';
+    el.style.cssText=`left:${p.x/W*100}%;top:${p.y/H*100}%;width:${p.w/W*100}%;height:${p.h/H*100}%;`;
+    p.parts.forEach(([f,x,y,w,h,plus])=>{
+      const i=document.createElement('i'); if(plus) i.className='plus';
+      const u=`url(media/logo/${f}.png)`; i.style.webkitMaskImage=u; i.style.maskImage=u;
+      i.style.cssText+=`left:${(x-p.x)/p.w*100}%;top:${(y-p.y)/p.h*100}%;width:${w/p.w*100}%;height:${h/p.h*100}%;`;
+      el.appendChild(i);
+    });
+    mark.insertBefore(el,mark.querySelector('.hint')); p.el=el; p.pl=el.querySelectorAll('i.plus');
+  });
+  const by=Object.fromEntries(P.map(p=>[p.k,p]));
+  const lines=T.map(()=>{const l=document.createElementNS('http://www.w3.org/2000/svg','line');svg.appendChild(l);return l;});
+
+  if(matchMedia('(hover:none)').matches) mark.querySelector('.hint').textContent='tap';
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let t=0, goal=0, last=performance.now(), t0=last;
+  const ease=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+  const lerp=(a,b,k)=>a+(b-a)*k;
+
+  function draw(now){
+    const dt=Math.min(.05,(now-last)/1000); last=now;
+    if(reduce) t=goal; else t+= (goal>t?1:-1)*Math.min(Math.abs(goal-t),dt/1.5);
+    const e=ease(t), apart=1-e, tm=(now-t0)/1000;
+    P.forEach((p,n)=>{
+      const [tx,ty,ts,tr]=p.to;
+      const fx=reduce?0:Math.sin(tm*.5+n*1.7)*9*apart, fy=reduce?0:Math.cos(tm*.4+n*2.3)*7*apart;
+      p.X=lerp(tx-p.cx,0,e)+fx; p.Y=lerp(ty-p.cy,0,e)+fy; p.S=lerp(ts,1,e); p.R=lerp(tr,0,e);
+      p.el.style.transform=`translate(${p.X/W*100*(W/p.w)}%,${p.Y/H*100*(H/p.h)}%) rotate(${p.R}deg) scale(${p.S})`;
+      p.pl.forEach(i=>i.style.transform=`scale(${lerp(1.9,1,e)})`);
+      p.pl.forEach(i=>i.style.background=e>.98?'var(--ink)':`rgb(${Math.round(lerp(210,242,e))},${Math.round(lerp(74,242,e))},${Math.round(lerp(74,240,e))})`);
+    });
+    T.forEach(([a,b,pa,pb],n)=>{
+      const A=by[a],B=by[b], pt=(p,[u,v])=>[p.cx+p.X+(p.x+u*p.w-p.cx)*p.S, p.cy+p.Y+(p.y+v*p.h-p.cy)*p.S];
+      const [x1,y1]=pt(A,pa),[x2,y2]=pt(B,pb), l=lines[n];
+      l.setAttribute('x1',x1);l.setAttribute('y1',y1);l.setAttribute('x2',x2);l.setAttribute('y2',y2);
+      l.style.opacity=(.75-.25*(n%2))*Math.max(0,1-e*1.6);
+    });
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+  const toggle=()=>{ goal=goal?0:1; mark.classList.toggle('joined',!!goal); mark.setAttribute('aria-pressed',goal?'true':'false'); };
+  mark.addEventListener('click',toggle);
+  mark.addEventListener('keydown',ev=>{ if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); toggle(); } });
 })();
 </script>
 </body>
