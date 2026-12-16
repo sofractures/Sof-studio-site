@@ -67,7 +67,7 @@
          font-family:var(--mono);font-weight:400;text-transform:uppercase;letter-spacing:.01em;font-size:clamp(10px,1.15vw,14px);color:var(--g60);
          opacity:0;animation:fade .9s ease 3.2s forwards;}
   .start span{display:inline-block;animation:flick 4.2s steps(1) 4s infinite;}
-  .start:hover span{color:var(--ink);animation:none;}
+  .start:hover span{color:var(--ink);}
   @keyframes flick{0%{opacity:1}3%{opacity:.25}5%{opacity:1}7%{opacity:.4}9%{opacity:1}48%{opacity:1}50%{opacity:.55}52%{opacity:1}81%{opacity:1}82%{opacity:.2}83%{opacity:.9}86%{opacity:.3}88%{opacity:1}}
   .ix.mapping a.f{pointer-events:none;}
   .ix .map{position:absolute;inset:0;pointer-events:none;}
@@ -160,7 +160,7 @@
     <div class="pv" id="pv" aria-live="polite"><span class="th"></span><span class="mt"></span><div class="tx"></div><button type="button" id="pvBack">← index</button></div>
   </div>
 </main>
-<button class="start" id="startBtn" type="button"><span>start</span></button>
+<button class="start" id="startBtn" type="button"><span>open</span></button>
 
 <nav id="menu" aria-hidden="true">
   <button class="mclose" id="menuClose" aria-label="close">✕</button>
@@ -354,11 +354,11 @@
   const wait=ms=>new Promise(r=>setTimeout(r,reduce?0:ms));
   // where each name goes: x = % across the index, y = rows from the top. top left down to bottom right
   const SLIDE=[
-    {p:'scenes',        k:'then', x:0,  y:-1.2},
-    {p:'alone-together',k:'now',  x:24, y:0.6},
-    {p:'stories',       k:'next', x:48, y:2.4},
+    {p:'scenes',        k:'then', x:0,  y:-4.8},
+    {p:'alone-together',k:'now',  x:24, y:-3.0},
+    {p:'stories',       k:'next', x:48, y:-1.2},
   ];
-  const FUTURE={k:'future', x:70, y:4.2, lines:['international exhibitions','ambitious original records','installations','cultural partnerships','a research practice']};
+  const FUTURE={k:'future', x:70, y:0.6, lines:['international exhibitions','ambitious original records','installations','cultural partnerships','a research practice']};
   let open=false, busy=false, moves=[], layer=null, layer2=null, stage=0;
   // what the studio builds up (from the final slide): name + what it leaves behind
   const OUT=[
@@ -402,7 +402,7 @@
     });
     // the future: a label and its list, kept inside the width
     const fl=word(FUTURE.k,'dim',0,rh*FUTURE.y,1100);
-    const items=FUTURE.lines.map((t,n)=>word(t,'',0,rh*(FUTURE.y+.95+n*.8),1250+n*140));
+    const items=FUTURE.lines.map((t,n)=>word(t,'dim',0,rh*(FUTURE.y+.95+n*.8),1250+n*140));
     const wmax=Math.max(...items.map(e=>e.getBoundingClientRect().width)), fx=Math.min(lb.width*FUTURE.x/100, lb.width-wmax);
     [fl,...items].forEach(e=>e.style.left=fx+'px');
     pts.push(charPt(fl,0,'t',sb)); pts.push(charPt(fl,-1,'b',sb));
@@ -467,7 +467,7 @@
       e.animate([{opacity:0,filter:'blur(3px)'},{opacity:getComputedStyle(e).opacity,filter:'blur(0px)'}],{duration:reduce?1:700,delay:reduce?0:Math.random()*380,easing:E}); });
     ix.classList.remove('mapping');
     try{ history.replaceState(null,'',location.pathname); }catch(e){}
-    label('start',600);
+    label('open',600);
     open=false; stage=0; busy=false;
   }
   btn.onclick=()=>stage===0?start():stage===1?outputs():close();
