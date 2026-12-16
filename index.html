@@ -73,6 +73,7 @@
   .ix .map{position:absolute;inset:0;pointer-events:none;}
   .ix .map .w{position:absolute;white-space:nowrap;font-weight:700;color:var(--ink);clip-path:inset(0 100% 0 0);}
   .ix .map .w.dim{font-weight:400;color:var(--g60);}
+  .ix .map .w{line-height:1.6;}
   .ix .map svg{position:absolute;inset:-40px -60px;width:calc(100% + 120px);height:calc(100% + 80px);overflow:visible;}
   .ix .map polyline{fill:none;stroke:rgba(242,242,240,.26);stroke-width:1px;vector-effect:non-scaling-stroke;}
   .ix .map .pk{position:absolute;color:#d24a4a;font-weight:400;font-size:2em;line-height:1;transform:translate(-50%,-55%);opacity:0;}
@@ -358,7 +359,18 @@
     {p:'stories',       k:'next', x:48, y:2.4},
   ];
   const FUTURE={k:'future', x:70, y:4.2, lines:['international exhibitions','ambitious original records','installations','cultural partnerships','a research practice']};
-  let open=false, busy=false, moves=[], layer=null;
+  let open=false, busy=false, moves=[], layer=null, layer2=null, stage=0;
+  // what the studio builds up (from the final slide): name + what it leaves behind
+  const OUT=[
+    {k:'formats', t:'show designs, prompts and hosting methods'},
+    {k:'tools',   t:'submission app and memory-to-visual system'},
+    {k:'music',   t:'sound of fractures releases and live sets'},
+    {k:'research',t:'papers, talks and a record of every edition'},
+  ];
+  const span=btn.querySelector('span');
+  function hideBtn(){ btn.getAnimations().forEach(x=>x.cancel()); btn.style.animation='none'; btn.style.pointerEvents='none'; btn.style.opacity=0; }
+  function label(t,dl){ span.textContent=t; btn.style.opacity=0;
+    const a=btn.animate([{opacity:0},{opacity:1}],T(700,dl)); a.finished.then(()=>{ btn.style.opacity=1; btn.style.pointerEvents=''; a.cancel(); }); }
   const rowH=()=>ix.querySelector('.r').getBoundingClientRect().height;
   const names=()=>SLIDE.map(s=>ix.querySelector(`[data-p="${s.p}"]`));
   const rest=()=>{ const n=names(); return [...ix.querySelectorAll('.f,.plus,svg')].filter(e=>!n.includes(e)&&!e.closest('.map')); };
@@ -367,8 +379,8 @@
     const e=r.getBoundingClientRect(); return [e.left+e.width/2-base.left, (where==='t'?e.top+e.height*.16:e.bottom-e.height*.2)-base.top];
   }
   async function start(){
-    if(busy||open||ix.querySelector('a.f.sel')) return; busy=true; open=true; ix.classList.add('mapping');
-    btn.animate([{opacity:1},{opacity:0}],T(400)); btn.style.pointerEvents='none';
+    if(busy||open||ix.querySelector('a.f.sel')) return; busy=true; open=true; stage=1; ix.classList.add('mapping');
+    hideBtn();
     // 1. everything that isn't a project lets go
     rest().forEach(e=>e.animate([{opacity:getComputedStyle(e).opacity,filter:'blur(0px)'},{opacity:0,filter:'blur(3px)'}],T(600,Math.random()*400)));
     // 2. the three names slide, same size, into a rising line
@@ -402,24 +414,63 @@
     const a=pts[2], c=pts[3], pk=document.createElement('span'); pk.className='pk'; pk.textContent='+';
     pk.style.left=((a[0]+c[0])/2+sb.left-lb.left)+'px'; pk.style.top=((a[1]+c[1])/2+sb.top-lb.top)+'px'; layer.appendChild(pk);
     pk.animate([{opacity:0},{opacity:1}],T(600,1500));
-    const bk=document.createElement('button'); bk.type='button'; bk.textContent='← index'; bk.style.left='0'; bk.style.top=(rh*(FUTURE.y+1.1+FUTURE.lines.length*.8))+'px'; bk.onclick=close; layer.appendChild(bk);
-    bk.animate([{opacity:0},{opacity:1}],T(500,2700));
+    label('outputs',2800);
     try{ history.replaceState(null,'','?map=1'); }catch(e){}
     busy=false;
   }
+  async function outputs(){
+    if(busy||stage!==1) return; busy=true; stage=2; hideBtn();
+    // slide 01 lets go: its words, its thread, the three names
+    [layer,...names()].forEach(e=>e.animate([{opacity:1,filter:'blur(0px)'},{opacity:0,filter:'blur(3px)'}],T(650,Math.random()*300)));
+    await wait(900);
+    layer2=document.createElement('div'); layer2.className='map'; ix.appendChild(layer2);
+    const lb=layer2.getBoundingClientRect(), rh=rowH(), ph=lb.width<560;
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'); const pl=document.createElementNS(svg.namespaceURI,'polyline'), lp=document.createElementNS(svg.namespaceURI,'path');
+    lp.setAttribute('fill','none'); lp.setAttribute('stroke','rgba(242,242,240,.26)'); lp.setAttribute('vector-effect','non-scaling-stroke');
+    svg.appendChild(pl); svg.appendChild(lp); layer2.appendChild(svg);
+    const sb=svg.getBoundingClientRect(); svg.setAttribute('viewBox',`0 0 ${sb.width} ${sb.height}`);
+    const word=(t,cls,x,y,at,w)=>{ const e=document.createElement('span'); e.className='w '+cls; e.textContent=t; e.style.left=x+'px'; e.style.top=y+'px';
+      if(w){ e.style.whiteSpace='normal'; e.style.width=w+'px'; } layer2.appendChild(e);
+      e.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'}],T(900,at,'cubic-bezier(.6,0,.2,1)')); return e; };
+    const colW=ph?lb.width*.46:lb.width*.21, pos=OUT.map((o,i)=>ph?[(i%2)*lb.width*.52,(i<2?0:4.6)*rh]:[i*lb.width*.26,1.2*rh]);
+    const nm=OUT.map((o,i)=>word(o.k,'',pos[i][0],pos[i][1],200+i*220));
+    const ds=OUT.map((o,i)=>word(o.t,'dim',pos[i][0],pos[i][1]+rh*1.1,450+i*220,colW));
+    const pts=[]; nm.forEach(e=>{ pts.push(charPt(e,0,'t',sb)); pts.push(charPt(e,-1,'b',sb)); });
+    pts.unshift([pts[0][0]-60,pts[0][1]-50]); pts.push([pts[pts.length-1][0]+50,pts[pts.length-1][1]-40]);
+    pl.setAttribute('points',pts.map(p=>p.map(v=>v.toFixed(1)).join(',')).join(' '));
+    let L=0; for(let k=1;k<pts.length;k++) L+=Math.hypot(pts[k][0]-pts[k-1][0],pts[k][1]-pts[k-1][1]);
+    pl.style.strokeDasharray=L; pl.animate([{strokeDashoffset:L},{strokeDashoffset:0}],T(2000,600,'cubic-bezier(.6,0,.2,1)'));
+    // the loop: from the last thing left behind back round to the first
+    const bot=e=>{ const r=e.getBoundingClientRect(); return [r.left+Math.min(r.width,colW)/2-sb.left, r.bottom-sb.top+10]; };
+    const a=bot(ds[3]), c=bot(ds[0]), dip=Math.max(a[1],c[1])+rh*(ph?1.2:1.8);
+    lp.setAttribute('d',ph?'M0,0':`M${a[0]},${a[1]} C${a[0]},${dip} ${c[0]},${dip} ${c[0]},${c[1]}`);
+    const LL=Math.max(1,lp.getTotalLength()); lp.style.strokeDasharray=LL; lp.animate([{strokeDashoffset:LL},{strokeDashoffset:0}],T(1800,2300,'cubic-bezier(.6,0,.2,1)'));
+    // the red + where it starts: on the thread, just before formats
+    const pk=document.createElement('span'); pk.className='pk'; pk.textContent='+';
+    pk.style.left=((pts[0][0]+pts[1][0])/2+sb.left-lb.left)+'px'; pk.style.top=((pts[0][1]+pts[1][1])/2+sb.top-lb.top)+'px'; layer2.appendChild(pk);
+    pk.animate([{opacity:0},{opacity:1}],T(600,1100));
+    try{ history.replaceState(null,'','?map=2'); }catch(e){}
+    label('index',3600); busy=false;
+  }
   async function close(){
-    if(busy||!open) return; busy=true;
-    const f=layer.animate([{opacity:1},{opacity:0}],T(400)); await f.finished; layer.remove(); layer=null;
-    moves.forEach(m=>m.reverse()); await Promise.all(moves.map(m=>m.finished)); moves.forEach(m=>m.cancel()); moves=[];
+    if(busy||!open) return; busy=true; hideBtn();
+    if(stage===1){
+      const f=layer.animate([{opacity:1},{opacity:0}],T(400)); await f.finished; layer.remove(); layer=null;
+      moves.forEach(m=>m.reverse()); await Promise.all(moves.map(m=>m.finished)); moves.forEach(m=>m.cancel()); moves=[];
+    } else {
+      const f=layer2.animate([{opacity:1},{opacity:0}],T(500)); await f.finished; layer2.remove(); layer2=null;
+      if(layer){ layer.remove(); layer=null; }
+      names().forEach(e=>e.getAnimations().filter(x=>!(window.CSSAnimation&&x instanceof CSSAnimation)).forEach(x=>x.cancel())); moves=[];
+      names().forEach(e=>e.animate([{opacity:0,filter:'blur(3px)'},{opacity:1,filter:'blur(0px)'}],{duration:reduce?1:700,delay:reduce?0:Math.random()*380,easing:E}));
+    }
     rest().forEach(e=>{ e.getAnimations().filter(x=>x.effect.getKeyframes().some(k=>k.filter)).forEach(x=>x.cancel());
       e.animate([{opacity:0,filter:'blur(3px)'},{opacity:getComputedStyle(e).opacity,filter:'blur(0px)'}],{duration:reduce?1:700,delay:reduce?0:Math.random()*380,easing:E}); });
-    btn.getAnimations().forEach(x=>x.cancel()); btn.style.animation='none'; btn.style.opacity=1; btn.style.pointerEvents='';
-    btn.animate([{opacity:0},{opacity:1}],{duration:600,delay:500,fill:'backwards'});
     ix.classList.remove('mapping');
     try{ history.replaceState(null,'',location.pathname); }catch(e){}
-    open=false; busy=false;
+    label('start',600);
+    open=false; stage=0; busy=false;
   }
-  btn.onclick=start;
+  btn.onclick=()=>stage===0?start():stage===1?outputs():close();
   addEventListener('keydown',e=>{ if(e.key==='Escape'&&open) close(); });
   document.getElementById('logoBtn').addEventListener('click',()=>{ if(open) close(); });
   new MutationObserver(()=>{ btn.style.visibility=ix.querySelector('a.f.sel')?'hidden':''; }).observe(ix,{subtree:true,attributes:true,attributeFilter:['class']});
