@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SEAMS</title>
+<title>SEAMS studio</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0a0a0a">
 <style>
@@ -32,7 +32,7 @@
 
   /* the wordmark (placeholder) */
   #home{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;flex-direction:column;}
-  .mark{font-weight:700;font-size:clamp(64px,17vw,240px);letter-spacing:-.075em;line-height:.85;
+  .mark{display:block;width:min(74vw,760px);height:auto;user-select:none;-webkit-user-drag:none;
         opacity:0;transform:translateY(12px);animation:rise 1.4s var(--ease) .3s forwards;}
   .under{margin-top:clamp(18px,3vw,34px);font-size:10px;letter-spacing:.24em;color:var(--g40);text-transform:uppercase;
          opacity:0;animation:fade 1.2s ease 1.1s forwards;}
@@ -102,7 +102,7 @@
 </header>
 
 <main id="home">
-  <div class="mark" aria-label="SEAMS">SEAMS</div>
+  <img class="mark" src="media/seams-logo.png" alt="SEAMS studio" width="1054" height="352">
   <div class="under">launching january 2027</div>
 </main>
 
