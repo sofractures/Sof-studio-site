@@ -66,8 +66,12 @@
   .start{position:fixed;left:50%;top:66.6vh;transform:translateX(-50%);z-index:7;background:none;border:0;cursor:pointer;padding:10px 16px;
          font-family:var(--mono);font-weight:400;text-transform:uppercase;letter-spacing:.01em;font-size:clamp(10px,1.15vw,14px);color:var(--g60);
          opacity:0;animation:fade .9s ease 3.2s forwards;}
+  .start{display:flex;gap:2.6em;white-space:nowrap;cursor:default;}
+  .start button{background:none;border:0;padding:6px 2px;cursor:pointer;font:inherit;color:inherit;text-transform:uppercase;letter-spacing:inherit;}
   .start span{display:inline-block;animation:flick 4.2s steps(1) 4s infinite;}
-  .start:hover span{color:var(--ink);}
+  .start button:nth-child(2) span{animation-duration:5.3s;animation-delay:4.7s;}
+  .start button:nth-child(3) span{animation-duration:3.7s;animation-delay:5.4s;}
+  .start button:hover span{color:var(--ink);}
   @keyframes flick{0%{opacity:1}3%{opacity:.25}5%{opacity:1}7%{opacity:.4}9%{opacity:1}48%{opacity:1}50%{opacity:.55}52%{opacity:1}81%{opacity:1}82%{opacity:.2}83%{opacity:.9}86%{opacity:.3}88%{opacity:1}}
   .ix.mapping a.f{pointer-events:none;}
   .ix .map{position:absolute;inset:0;pointer-events:none;}
@@ -153,6 +157,7 @@
   }
   @media (max-width:640px){ .row{flex-direction:column;gap:4px;} .row .k{flex:none;} }
   body.inpage header .small{opacity:0;}
+  body.inpage .start,body.menuopen .start{visibility:hidden!important;}
   #home{transition:opacity .45s;}
   body.inpage #home,body.menuopen #home{opacity:0;}
   @media (prefers-reduced-motion:reduce){ #grain{animation:none;} .mark,.under{animation:none;opacity:1;transform:none;} }
@@ -179,7 +184,7 @@
     <div class="pv" id="pv" aria-live="polite"><span class="th"></span><span class="mt"></span><div class="tx"></div><button type="button" id="pvBack">← index</button></div>
   </div>
 </main>
-<button class="start" id="startBtn" type="button"><span>open</span></button>
+<nav class="start" id="startBtn" aria-label="seams"><button type="button" data-k="future"><span>future</span></button><button type="button" data-k="outputs"><span>outputs</span></button><button type="button" data-k="about"><span>about</span></button></nav>
 
 <nav id="menu" aria-hidden="true">
   <button class="mclose" id="menuClose" aria-label="close">✕</button>
@@ -439,9 +444,11 @@
     {k:'music',   t:'sound of fractures releases and live sets', link:'music'},
     {k:'research',t:'papers, talks and a record of every edition', link:'research'},
   ];
-  const span=btn.querySelector('span');
+  const items=[...btn.querySelectorAll('button')];
+  // the menu under the index: the view you are in becomes "index", the way home
+  const MENU=[['future','outputs','about'],['index','outputs','about'],['future','index','about']];
   function hideBtn(){ btn.getAnimations().forEach(x=>x.cancel()); btn.style.animation='none'; btn.style.pointerEvents='none'; btn.style.opacity=0; }
-  function label(t,dl){ span.textContent=t; btn.style.opacity=0;
+  function label(st,dl){ items.forEach((b,i)=>{ b.dataset.k=MENU[st][i]; b.querySelector('span').textContent=MENU[st][i]; }); btn.style.opacity=0;
     const a=btn.animate([{opacity:0},{opacity:1}],T(700,dl)); a.finished.then(()=>{ btn.style.opacity=1; btn.style.pointerEvents=''; a.cancel(); }); }
   const rowH=()=>ix.querySelector('.r').getBoundingClientRect().height;
   const names=()=>SLIDE.map(s=>ix.querySelector(`[data-p="${s.p}"]`));
@@ -486,14 +493,20 @@
     const a=pts[2], c=pts[3], pk=document.createElement('span'); pk.className='pk'; pk.textContent='+';
     pk.style.left=((a[0]+c[0])/2+sb.left-lb.left)+'px'; pk.style.top=((a[1]+c[1])/2+sb.top-lb.top)+'px'; layer.appendChild(pk);
     pk.animate([{opacity:0},{opacity:1}],T(600,1500));
-    label('outputs',2800);
+    label(1,2800);
     try{ history.replaceState(null,'','?map=1'); }catch(e){}
     busy=false;
   }
   async function outputs(){
-    if(busy||stage!==1) return; busy=true; stage=2; hideBtn();
-    // slide 01 lets go: its words, its thread, the three names
-    [layer,...names()].forEach(e=>e.animate([{opacity:1,filter:'blur(0px)'},{opacity:0,filter:'blur(3px)'}],T(650,Math.random()*300)));
+    if(busy||stage===2||ix.querySelector('.sel')) return; const from=stage; busy=true; stage=2; hideBtn();
+    if(from===0){
+      // straight from the index: everything lets go
+      open=true; ix.classList.add('mapping');
+      [...rest(),...names()].forEach(e=>e.animate([{opacity:getComputedStyle(e).opacity,filter:'blur(0px)'},{opacity:0,filter:'blur(3px)'}],T(600,Math.random()*400)));
+    } else {
+      // slide 01 lets go: its words, its thread, the three names
+      [layer,...names()].forEach(e=>e.animate([{opacity:1,filter:'blur(0px)'},{opacity:0,filter:'blur(3px)'}],T(650,Math.random()*300)));
+    }
     await wait(900);
     layer2=document.createElement('div'); layer2.className='map'; ix.appendChild(layer2);
     const lb=layer2.getBoundingClientRect(), rh=rowH(), ph=lb.width<560;
@@ -523,7 +536,7 @@
     pk.style.left=((pts[0][0]+pts[1][0])/2+sb.left-lb.left)+'px'; pk.style.top=((pts[0][1]+pts[1][1])/2+sb.top-lb.top)+'px'; layer2.appendChild(pk);
     pk.animate([{opacity:0},{opacity:1}],T(600,1100));
     try{ history.replaceState(null,'','?map=2'); }catch(e){}
-    label('index',3600); busy=false;
+    label(2,3600); busy=false;
   }
   async function close(){
     if(busy||!open) return; busy=true; hideBtn();
@@ -540,10 +553,16 @@
       e.animate([{opacity:0,filter:'blur(3px)'},{opacity:getComputedStyle(e).opacity,filter:'blur(0px)'}],{duration:reduce?1:700,delay:reduce?0:Math.random()*380,easing:E}); });
     ix.classList.remove('mapping');
     try{ history.replaceState(null,'',location.pathname); }catch(e){}
-    label('open',600);
+    label(0,600);
     open=false; stage=0; busy=false;
   }
-  btn.onclick=()=>stage===0?start():stage===1?outputs():close();
+  btn.addEventListener('click',async ev=>{
+    const b=ev.target.closest('button'); if(!b||busy) return; const k=b.dataset.k;
+    if(k==='index') return close();
+    if(k==='future'){ if(stage===2) await close(); return start(); }
+    if(k==='outputs') return outputs();
+    if(k==='about'){ if(open) await close(); const m=document.querySelector('#menu [data-go="about"]'); m&&m.click(); }
+  });
   addEventListener('keydown',e=>{ if(e.key==='Escape'&&open&&!ix.querySelector('.sel')) close(); });
   document.getElementById('logoBtn').addEventListener('click',()=>{ if(open&&!ix.querySelector('.sel')) close(); });
   new MutationObserver(()=>{ btn.style.visibility=ix.querySelector('.sel')?'hidden':''; }).observe(ix,{subtree:true,attributes:true,attributeFilter:['class']});
