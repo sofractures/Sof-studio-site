@@ -27,6 +27,8 @@
       background:var(--bg) url("https://soundoffractures.com/media/intro-traces-poster.jpg") center/cover no-repeat;}
   #bg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.6s;}
   #bg video.on{opacity:1;}
+  #bg #film2{opacity:0;transition:opacity 1.8s ease;}
+  #bg #film2.on{opacity:1;}
   #bg:after{content:'';position:absolute;inset:0;background:rgba(10,10,10,.66);}
   #grain{position:fixed;inset:-100%;z-index:60;pointer-events:none;opacity:.07;
     background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0'/></filter><rect width='300' height='300' filter='url(%23n)'/></svg>");
@@ -165,7 +167,7 @@
 </head>
 <body>
 
-<div id="bg"><video id="film" muted loop playsinline preload="auto" poster="https://soundoffractures.com/media/intro-traces-poster.jpg"></video></div>
+<div id="bg"><video id="film" muted loop playsinline preload="auto" poster="https://soundoffractures.com/media/intro-traces-poster.jpg"></video><video id="film2" muted loop playsinline preload="none"></video></div>
 
 <header>
   <img class="logo small" id="logoBtn" src="media/seams-logo.svg" alt="SEAMS studio" width="1154" height="385">
@@ -255,6 +257,16 @@
   v.src='https://soundoffractures.com/media/intro-traces-'+(big?'720':'540')+'.mp4';
   v.addEventListener('playing',()=>v.classList.add('on'),{once:true});
   const p=v.play(); if(p&&p.catch) p.catch(()=>{});
+  /* a project can bring its own film: it fades in over the traces, and back out again */
+  const v2=document.getElementById('film2');
+  window.SEAMS_bg=name=>{
+    if(!name){ v2.classList.remove('on'); setTimeout(()=>{ if(!v2.classList.contains('on')) v2.pause(); },1900); return; }
+    const src=`media/bg/${name}-${big?'720':'540'}.mp4`;
+    if(!v2.src.endsWith(src)){ v2.poster=`media/bg/${name}-poster.jpg`; v2.src=src; }
+    v2.currentTime=0; const q=v2.play(); if(q&&q.catch) q.catch(()=>{});
+    if(v2.readyState>=3) v2.classList.add('on'); else v2.addEventListener('playing',()=>{ if(window.SEAMS_bgWant===name) v2.classList.add('on'); },{once:true});
+    window.SEAMS_bgWant=name;
+  };
 
   const menu=document.getElementById('menu');
   const pages=[...document.querySelectorAll('.page')];
@@ -309,7 +321,7 @@
     'scenes':        {n:'001',key:{x:0,y:-3},
       q:'what if releasing an album became an invitation for people to share their own memories and become part of the work?',
       d:['an album co-created through 351 public memories, photographs and stories. songs became prompts; the responses became artworks, an exhibition, a book and a published research chapter.']},
-    'alone-together':{n:'002',key:{x:0,y:-3},
+    'alone-together':{n:'002',bg:'alone-together',key:{x:0,y:-3},
       q:"what if going to see live music also gave you permission to have a meaningful conversation with someone you'd never met?",
       d:['a modular live work between performance, exhibition and social space. music, memory and designed participation give people reasons to reflect, contribute and feel part of something shared.']},
     'stories':       {n:'003',key:{x:0,y:-3},
@@ -328,7 +340,7 @@
   const rowH=()=>ix.querySelector('.r').getBoundingClientRect().height;
 
   async function open(key,el,instant){
-    if(busy||cur||!PROJ[key]) return; busy=true; cur=key; src=el; const P=PROJ[key]; document.body.classList.add('inproj');
+    if(busy||cur||!PROJ[key]) return; busy=true; cur=key; src=el; const P=PROJ[key]; document.body.classList.add('inproj'); window.SEAMS_bg&&P.bg&&window.SEAMS_bg(P.bg);
     try{ history.replaceState(null,'','?p='+key); }catch(e){}
     // where the title goes
     const ib=ix.getBoundingClientRect(), eb=el.getBoundingClientRect(), ph=ib.width<640;
@@ -398,7 +410,7 @@
     });
   }
   async function close(){
-    if(busy||!cur) return; busy=true;
+    if(busy||!cur) return; busy=true; window.SEAMS_bgWant=null; window.SEAMS_bg&&window.SEAMS_bg(null);
     [th,mt,back,...tx.children,...(lv?[lv]:[])].forEach(e=>e.animate([{opacity:1},{opacity:0}],T(320)));
     await new Promise(r=>setTimeout(r,reduce?0:300));
     if(lv){ lv.remove(); lv=null; } document.getElementById('home').scrollTop=0;
@@ -410,7 +422,7 @@
       // a finished intro can be retired by the browser once something newer covers it; hold the end state
       if(inMap&&getComputedStyle(e).opacity==='0') e.style.opacity='1';
       e.animate([{opacity:0,filter:'blur(3px)'},{opacity:getComputedStyle(e).opacity,filter:'blur(0px)'}],{duration:reduce?1:700,delay:reduce?0:Math.random()*380,easing:E}); });
-    document.body.classList.remove('inproj');
+    document.body.classList.remove('inproj'); window.SEAMS_bgWant=null; window.SEAMS_bg&&window.SEAMS_bg(null);
     try{ history.replaceState(null,'',location.pathname); }catch(e){}
     cur=null; src=null; busy=false;
   }
