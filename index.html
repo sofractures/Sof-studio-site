@@ -105,6 +105,17 @@
   .ix .lf:hover b{color:var(--ink);}
   .ix .lf i{font-weight:400;color:var(--g60);}
 
+  /* the room tone, from sound of fractures: the mark at the top listens to the music; a click asks for a new mix, a double-click mutes */
+  .mixLogo{
+    position:absolute;left:50%;top:14px;transform:translateX(-50%);
+    width:36px;height:45px;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto;
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+    transition:opacity .9s ease;opacity:.95;
+  }
+  .mixLogo canvas{display:block;width:100%;height:100%;}
+  .mixLogo.muted{opacity:.14;}
+  .mixLogo.muted:hover{opacity:.32;}
+  .mixLogo:focus-visible{outline:1px dotted rgba(242,242,240,.45);outline-offset:6px;}
   .logo{display:block;height:clamp(22px,2.4vw,30px);width:auto;cursor:pointer;}
   .under{margin-top:clamp(18px,3vw,34px);font-size:10px;letter-spacing:.24em;color:var(--g40);text-transform:uppercase;
          opacity:0;animation:fade 1.2s ease 1.1s forwards;}
@@ -170,6 +181,7 @@
 <div id="bg"><video id="film" muted loop playsinline preload="auto" poster="https://soundoffractures.com/media/intro-traces-poster.jpg"></video><video id="film2" muted loop playsinline preload="none"></video></div>
 
 <header>
+  <button class="mixLogo" id="sndBtn" aria-label="sound"><canvas aria-hidden="true"></canvas></button>
   <img class="logo small" id="logoBtn" src="media/seams-logo.svg" alt="SEAMS studio" width="1154" height="385">
   <button class="burger" id="menuBtn" aria-label="menu"><span></span><span></span><span></span></button>
 </header>
@@ -579,6 +591,472 @@
   document.getElementById('logoBtn').addEventListener('click',()=>{ if(open&&!ix.querySelector('.sel')) close(); });
   new MutationObserver(()=>{ btn.style.visibility=ix.querySelector('.sel')?'hidden':''; }).observe(ix,{subtree:true,attributes:true,attributeFilter:['class']});
   if(new URLSearchParams(location.search).get('map')) (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(start,400));
+})();
+/* ---------- the room tone: an ambient bed generated from the songs' stems.
+   one song at a time, its stems only. each stem loops on whole bars at the song's tempo, so they
+   stay in time; filter, reverb, delay, a grain cloud, level and pan drift slowly between random
+   points inside ranges chosen for that stem's role, every stem out of phase with the others.
+   after a few minutes the next song fades in through the reverb with new random settings.
+   it starts as you come through the door (your click is what browsers need to allow sound),
+   and the mark beside the menu turns it off and remembers ---------- */
+(()=>{
+  const SONGS=[{"id":"s1","bpm":131,"stems":[{"f":"s1-drums","bars":16,"role":"perc","g":0.7362},{"f":"s1-synths","bars":32,"role":"tonal","g":0.8266},{"f":"s1-vocal","bars":16,"role":"voice","g":0.1522},{"f":"s1-heartbeat","bars":4,"role":"perc","g":1.4301},{"f":"s1-bass","bars":8,"role":"bass","g":1.4885}],"sg":0.118},{"id":"s2","bpm":128,"stems":[{"f":"s2-chords","bars":8,"role":"tonal","g":0.2644},{"f":"s2-extra","bars":64,"role":"tonal","g":0.1044},{"f":"s2-family","bars":16,"role":"voice","g":0.5212},{"f":"s2-arp","bars":8,"role":"tonal","g":0.3473},{"f":"s2-perc","bars":8,"role":"perc","g":0.1246}],"sg":1.286},{"id":"s3","bpm":132,"stems":[{"f":"s3-arps","bars":8,"role":"tonal","g":0.0746},{"f":"s3-bass","bars":8,"role":"bass","g":0.0732},{"f":"s3-music","bars":8,"role":"tonal","g":0.2145},{"f":"s3-chords","bars":2,"role":"tonal","g":0.0301},{"f":"s3-talking","bars":32,"role":"voice","g":0.4544},{"f":"s3-plops","bars":32,"role":"tonal","g":1.5528}],"sg":0.419}];
+  const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+  /* iphones treat web audio as an ambient sound that the silent switch mutes; this is music,
+     so ask for the playback category (safari 17+), and for older ios keep a silent media
+     element playing, which moves the page into the same category */
+  try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
+  const SILENT='data:audio/wav;base64,UklGRmQGAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+  let tag=null;
+  function unlock(){
+    ensureCtx();
+    try{ ctx.resume(); }catch(e){}
+    try{ const b=ctx.createBuffer(1,1,22050), s0=ctx.createBufferSource(); s0.buffer=b; s0.connect(ctx.destination); s0.start(0); }catch(e){}
+    try{ if(!tag){ tag=new Audio(SILENT); tag.loop=true; tag.setAttribute('playsinline',''); tag.preload='auto'; }
+         if(tag.paused) tag.play().catch(()=>{}); }catch(e){}
+  }
+  const btn=document.getElementById('sndBtn'), lcv=btn.querySelector('canvas'), lctx=lcv.getContext('2d');
+  const LS='sof_sound';
+  /* overall level of the room tone — kept well under the page; a little higher on phones,
+     whose small speakers lose most of the low end */
+  const VOL=matchMedia('(hover:none)').matches?.44:.31;
+  let wantOn=true; try{ wantOn=localStorage.getItem(LS)!=='off'; }catch(e){}
+  let bed=null, memActive=false;
+  let ctx=null, master=null, comp=null, IR={}, started=false, current=null, nextTimer=0, ticker=0, lastSong=-1, an=null, fbins=null; let hush=null;
+  const R=(a,b)=>a+Math.random()*(b-a);
+  const pick=a=>a[Math.floor(Math.random()*a.length)];
+  const cache={};   /* decoded buffers per song, freed when a song is done */
+
+  function ensureCtx(){
+    if(ctx) return;
+    ctx=new AC();
+    comp=ctx.createDynamicsCompressor();
+    comp.threshold.value=-20; comp.knee.value=12; comp.ratio.value=3.5; comp.attack.value=.02; comp.release.value=.4;
+    master=ctx.createGain(); master.gain.value=0;
+    /* a fast limiter last in line, so nothing the drift lands on can clip */
+    const lim=ctx.createDynamicsCompressor(); lim.threshold.value=-4; lim.knee.value=0; lim.ratio.value=20; lim.attack.value=.002; lim.release.value=.15;
+    comp.connect(master); master.connect(lim);
+    /* v124: hush, the last gate before the speakers; recording closes it so the mic hears only the voice */
+    hush=ctx.createGain(); hush.gain.value=1; lim.connect(hush); hush.connect(ctx.destination); master.__lim=lim;
+    bed=ctx.createGain(); bed.gain.value=1; bed.connect(comp);
+    an=ctx.createAnalyser(); an.fftSize=1024; an.smoothingTimeConstant=.8; lim.connect(an); fbins=new Float32Array(an.frequencyBinCount);
+    IR=buildIR(ctx);
+  }
+  /* reverb rooms, generated (same recipes as the stem randomiser) */
+  function imp(c,{duration,decay,preDelay,brightness}){
+    const rate=c.sampleRate,len=Math.floor(rate*duration),pd=Math.floor(rate*(preDelay||0)),b=c.createBuffer(2,len,rate);
+    for(let ch=0;ch<2;ch++){ const d=b.getChannelData(ch); let prev=0;
+      for(let i=0;i<len;i++){ if(i<pd){d[i]=0;continue;} const t=(i-pd)/(len-pd); let n=Math.random()*2-1; n=prev+brightness*(n-prev); prev=n; d[i]=n*Math.pow(1-t,decay); } }
+    return b;
+  }
+  /* shimmer: a bright, long, airy room — pure noise, no built-in pitches, so it never pulls against the song's key */
+  function shimmer(c){ return imp(c,{duration:6,decay:1.4,preDelay:.03,brightness:.85}); }
+  function freeze(c){ const rate=c.sampleRate,len=rate*12,b=c.createBuffer(2,len,rate);
+    for(let ch=0;ch<2;ch++){ const d=b.getChannelData(ch); for(let i=0;i<len;i++){ d[i]=(Math.random()*2-1)*Math.pow(1-i/len,.55)*.95; } } return b; }
+  /* every room is scaled to the same energy, so no room is louder than another */
+  function norm(b,target){ let e=0; for(let ch=0;ch<b.numberOfChannels;ch++){ const d=b.getChannelData(ch); for(let i=0;i<d.length;i++) e+=d[i]*d[i]; }
+    const k=Math.sqrt(target/(e||1)); for(let ch=0;ch<b.numberOfChannels;ch++){ const d=b.getChannelData(ch); for(let i=0;i<d.length;i++) d[i]*=k; } return b; }
+  function buildIR(c){ const E=c.sampleRate*.9; return {
+    hall:norm(imp(c,{duration:4,decay:1.8,preDelay:.02,brightness:.5}),E),
+    cathedral:norm(imp(c,{duration:8,decay:1.1,preDelay:.05,brightness:.4}),E),
+    shimmer:norm(shimmer(c),E), freeze:norm(freeze(c),E) }; }
+
+  async function loadSong(i){
+    if(cache[i]) return cache[i];
+    const song=SONGS[i];
+    cache[i]=Promise.all(song.stems.map(async st=>{
+      for(const ext of ['m4a','flac']){
+        try{ const r=await fetch('audio/'+st.f+'.'+ext); if(!r.ok) continue;
+             const ab=await r.arrayBuffer();
+             return await new Promise((res,rej)=>ctx.decodeAudioData(ab,res,rej)); }catch(e){}
+      }
+      return null;
+    }));
+    return cache[i];
+  }
+
+  /* ranges by what the stem is: textures wander widest, drums sit back in the wash,
+     voices drift in and out, bass stays low and mostly dry */
+  function rangesFor(role){
+    const lim=(a,b)=>({min:Math.min(a,b),max:Math.max(a,b)});
+    if(role==='perc') return {
+      filter:lim(R(300,1200),R(2200,6500)), reverb:lim(R(.5,.75),R(.85,1)), delay:lim(R(0,.2),R(.3,.55)),
+      grain:lim(R(0,.1),R(.2,.45)), volume:lim(R(.12,.25),R(.3,.5)), pan:lim(R(-.6,-.2),R(.2,.6)), rest:.22 };
+    if(role==='bass') return {
+      filter:lim(R(160,400),R(800,2200)), reverb:lim(R(.05,.15),R(.25,.4)), delay:lim(0,R(.05,.15)),
+      grain:lim(0,R(.03,.12)), volume:lim(R(.45,.6),R(.7,.9)), pan:lim(R(-.15,0),R(0,.15)), rest:0 };
+    if(role==='voice') return {
+      filter:lim(R(700,1800),R(4000,10000)), reverb:lim(R(.3,.5),R(.7,.95)), delay:lim(R(0,.2),R(.35,.6)),
+      grain:lim(R(.1,.3),R(.4,.8)), volume:lim(R(.3,.5),R(.65,.9)), pan:lim(R(-.6,-.1),R(.1,.6)), rest:.3 };
+    return {
+      filter:lim(R(500,2000),R(4000,12000)), reverb:lim(R(.35,.6),R(.7,1)), delay:lim(R(0,.25),R(.3,.6)),
+      grain:lim(R(0,.2),R(.3,.7)), volume:lim(R(.45,.7),R(.8,1)), pan:lim(R(-.8,-.3),R(.3,.8)), rest:.08 };
+  }
+  const KEYS=['filter','reverb','delay','grain','volume','pan'];
+
+  function makePlayer(i,bufs){
+    const song=SONGS[i], bar=240/song.bpm;
+    const drift=R(40,90);
+    const room=pick(['cathedral','cathedral','hall','shimmer','shimmer','freeze']);
+    /* the grain cloud keeps to the song's key: each song picks a set of consonant intervals in semitones */
+    const SETS=[[0,12],[0,-12],[0,7,12],[-12,-5,0],[0,12,19],[0,0,12],[-12,0,7]];
+    let gset=pick(SETS);
+    const out=ctx.createGain(); out.gain.value=0; out.connect(bed);
+    const verb=ctx.createConvolver(); verb.buffer=IR[room]; verb.connect(out);
+    /* one grain cloud per song: stems send into it, grains are windowed slices of the recent past */
+    const gIn=ctx.createGain(), gOut=ctx.createGain(); gOut.gain.value=.9; gOut.connect(out);
+    const gVerb=ctx.createGain(); gVerb.gain.value=.5; gOut.connect(gVerb); gVerb.connect(verb);
+    const GB=ctx.createBuffer(2,Math.floor(ctx.sampleRate*2),ctx.sampleRate); let w=0;
+    const cap=ctx.createScriptProcessor(2048,2,2);
+    cap.onaudioprocess=e=>{ const L=e.inputBuffer.getChannelData(0), Rr=e.inputBuffer.numberOfChannels>1?e.inputBuffer.getChannelData(1):L;
+      const bl=GB.getChannelData(0), br=GB.getChannelData(1), n=GB.length;
+      for(let k=0;k<L.length;k++){ bl[w]=L[k]; br[w]=Rr[k]; w=(w+1)%n; }
+      e.outputBuffer.getChannelData(0).fill(0); e.outputBuffer.getChannelData(1).fill(0); };
+    const sink=ctx.createGain(); sink.gain.value=0; gIn.connect(cap); cap.connect(sink); sink.connect(ctx.destination);
+    const gs={timer:0, alive:true, t1:0};
+    function grain(){
+      if(!gs.alive) return;
+      const semis=pick(gset)+(Math.random()-.5)*.12, rate=Math.pow(2,semis/12);   /* ±6 cents of chorus, never off-key */
+      const dur=.08+Math.random()*.1, back=Math.floor((.05+Math.random()*1.15)*ctx.sampleRate), n=GB.length;
+      const st=((w-back)%n+n)%n, len=Math.floor(dur*ctx.sampleRate);
+      const vb=ctx.createBuffer(2,len,ctx.sampleRate), sl=GB.getChannelData(0), sr=GB.getChannelData(1), ol=vb.getChannelData(0), orr=vb.getChannelData(1);
+      for(let k=0;k<len;k++){ const win=.5*(1-Math.cos(2*Math.PI*k/len)), j=(st+k)%n; ol[k]=sl[j]*win; orr[k]=sr[j]*win; }
+      const v=ctx.createBufferSource(); v.buffer=vb; v.playbackRate.value=rate;
+      const pn=ctx.createStereoPanner(); pn.pan.value=(Math.random()-.5)*1.4;
+      v.connect(pn); pn.connect(gOut); v.start(); v.stop(ctx.currentTime+dur/rate+.02);
+      gs.timer=setTimeout(grain,30+Math.random()*35);
+    }
+    const delayT=60/song.bpm*1.5;   /* a dotted quarter at the song's tempo */
+    const t0=ctx.currentTime+.15;
+    const stems=song.stems.map((st,k)=>{
+      const buf=bufs[k]; if(!buf) return null;
+      const src=ctx.createBufferSource(); src.buffer=buf; src.loop=true; src.loopStart=0; src.loopEnd=Math.min(buf.duration,st.bars*bar);
+      const trim=ctx.createGain(); trim.gain.value=(st.g||1)*(song.sg||1);   /* stem level from your mix × the song's loudness match */
+      const filt=ctx.createBiquadFilter(); filt.type='lowpass'; filt.Q.value=.8;
+      const dry=ctx.createGain();
+      const dl=ctx.createDelay(3); dl.delayTime.value=delayT; const fb=ctx.createGain(); const dw=ctx.createGain(); dw.gain.value=.6;
+      const rs=ctx.createGain(), gsnd=ctx.createGain();
+      const pan=ctx.createStereoPanner(), vol=ctx.createGain();
+      const mute=ctx.createGain(); mute.gain.value=(st.role==='voice'&&memActive)?0:1;
+      src.connect(mute); mute.connect(trim); trim.connect(filt);
+      filt.connect(dry); dry.connect(pan);
+      filt.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(dw); dw.connect(pan);
+      pan.connect(vol); vol.connect(out);
+      filt.connect(rs); rs.connect(verb);
+      filt.connect(gsnd); gsnd.connect(gIn);
+      const rg=rangesFor(st.role), cur={}, tg={};
+      KEYS.forEach(key=>{ const r=rg[key]; cur[key]=R(r.min,r.max); const ph=Math.random();
+        tg[key]={from:cur[key],to:R(r.min,r.max),t0:t0-drift*ph,t1:t0+drift*(1-ph)}; });
+      src.start(t0);
+      return {src,mute,filt,fb,rs,gsnd,pan,vol,rg,cur,tg,role:st.role};
+    }).filter(Boolean);
+    grain();
+    function step(){
+      const now=ctx.currentTime;
+      relaxMods();
+      if(now>gs.t1){ gset=pick(SETS); gs.t1=now+drift*R(1.5,2.5); }   /* the interval set changes slowly */
+      stems.forEach(S=>{
+        KEYS.forEach(key=>{
+          const T=S.tg[key]; let t=(now-T.t0)/(T.t1-T.t0);
+          if(t>=1){ S.cur[key]=T.to; let to=R(S.rg[key].min,S.rg[key].max);
+            if(key==='volume' && Math.random()<S.rg.rest) to=0;          /* sometimes a stem rests for a cycle */
+            S.tg[key]={from:S.cur[key],to,t0:now,t1:now+drift*R(.85,1.15)}; }
+          else if(t>0){ const e=t*t*(3-2*t); S.cur[key]=T.from+(T.to-T.from)*e; }
+        });
+        const c=S.cur, M=MOD;
+        const role=S.role;
+        const vf=(role==='voice'?1+M.voices*.7:1-M.voices*.15)*(role==='perc'?1+M.pulse*.75:1)*(role==='bass'?1+M.depth*.55:1);
+        S.filt.frequency.setTargetAtTime(Math.min(18000,Math.max(120,c.filter*Math.pow(2,M.light*1.3))),now,.08);
+        S.rs.gain.setTargetAtTime(Math.max(0,c.reverb+M.space*.45)*2.2,now,.08);
+        S.fb.gain.setTargetAtTime(Math.min(.86,c.delay+M.echo*.32),now,.08);
+        S.gsnd.gain.setTargetAtTime(c.grain+M.grain*.55,now,.08);
+        S.vol.gain.setTargetAtTime(Math.max(0,c.volume*vf),now,.15);
+        S.pan.pan.setTargetAtTime(Math.max(-1,Math.min(1,c.pan*(1+M.width*.9))),now,.15);
+      });
+    }
+    function stop(){
+      gs.alive=false; clearTimeout(gs.timer);
+      stems.forEach(S=>{ try{S.src.stop();}catch(e){} });
+      try{ cap.disconnect(); cap.onaudioprocess=null; out.disconnect(); }catch(e){}
+    }
+    return {i,out,step,stop,room,verb,gIn,voiceMutes:stems.filter(S=>S.role==='voice').map(S=>S.mute)};
+  }
+
+  async function playSong(i,fade){
+    lastSong=i;
+    const bufs=await loadSong(i);
+    if(!bufs.some(Boolean)) return false;
+    const p=makePlayer(i,bufs), now=ctx.currentTime, prev=current; p.__prev=prev;
+    p.out.gain.setValueAtTime(0,now); p.out.gain.linearRampToValueAtTime(1,now+fade);
+    if(prev){ prev.out.gain.setValueAtTime(prev.out.gain.value,now); prev.out.gain.linearRampToValueAtTime(0,now+fade);
+      setTimeout(()=>{ prev.stop(); if(prev.i!==i && (!current||current.i!==prev.i)) delete cache[prev.i]; },fade*1000+300); }
+    current=p;
+    clearTimeout(nextTimer);
+    const stay=R(170,300)*1000;   /* each song stays a few minutes */
+    nextTimer=setTimeout(nextSong,stay);
+    return true;
+  }
+  let switching=false, queue=[];
+  function nextSong(fade){
+    fade=fade||14;
+    if(switching) return; switching=true;
+    /* a shuffled order: every song comes round before any repeats */
+    if(!queue.length){ queue=SONGS.map((_,k)=>k).filter(k=>k!==lastSong||SONGS.length===1); for(let a=queue.length-1;a>0;a--){ const b=Math.floor(Math.random()*(a+1)); [queue[a],queue[b]]=[queue[b],queue[a]]; } }
+    const j=queue.shift();
+    loadSong(j).then(()=>playSong(j,fade)).finally(()=>{ switching=false; });
+  }
+
+  function setBtn(){ btn.classList.toggle('on',wantOn&&started); btn.classList.toggle('muted',!wantOn); btn.setAttribute('aria-pressed',String(wantOn));
+    btn.setAttribute('aria-label',wantOn?'sound on':'sound off'); }
+  async function start(){
+    if(!wantOn) return;
+    unlock();
+    try{ await ctx.resume(); }catch(e){}
+    if(!started){
+      started=true; btn.classList.add('loading');
+      await playSong(firstSong,6);
+      btn.classList.remove('loading');
+      ticker=setInterval(()=>{ if(current&&ctx.state==='running') current.step(); },100);
+      /* the first time, say what the mark does, then let it go quiet */
+    }
+    const now=ctx.currentTime; master.gain.cancelScheduledValues(now);
+    master.gain.setValueAtTime(master.gain.value,now); master.gain.linearRampToValueAtTime(VOL,now+5);
+    setBtn();
+  }
+  function silence(sec){
+    if(!ctx) return;
+    const now=ctx.currentTime; master.gain.cancelScheduledValues(now);
+    master.gain.setValueAtTime(master.gain.value,now); master.gain.linearRampToValueAtTime(0,now+sec);
+    setTimeout(()=>{ if(!wantOn||document.hidden){ ctx.suspend(); try{ tag&&tag.pause(); }catch(e){} } },sec*1000+100);
+  }
+  /* one click: the next song, with fresh random settings, handing over in a couple of seconds.
+     two clicks: mute / unmute. the single click waits a moment in case a second one follows */
+  let clickT=0, lastClick=0;
+  function reroll(){
+    if(!wantOn) return;
+    if(!started){ start(); return; }
+    if(current){ nextSong(2.5); burst=performance.now(); }
+  }
+  function toggle(){
+    wantOn=!wantOn; try{ localStorage.setItem(LS,wantOn?'on':'off'); }catch(err){}
+    if(wantOn) start(); else silence(1.2);
+    setBtn();
+  }
+  btn.addEventListener('click',e=>{
+    e.stopPropagation();
+    const now=performance.now();
+    if(now-lastClick<320){ clearTimeout(clickT); lastClick=0; toggle(); return; }
+    lastClick=now;
+    clickT=setTimeout(reroll,330);
+  });
+  btn.addEventListener('dblclick',e=>{ e.preventDefault(); e.stopPropagation(); });
+
+  /* ---------- the mark at the top, in pixels: each petal listens to its own part of the spectrum,
+     lows to highs round the flower; it glows and leans outward with that band, the whole mark
+     breathes with the level; a new mix scatters it and it re-forms ---------- */
+  const LG={"GW":44,"GH":55,"b64":"A8AAAAABwwAAAAAwCAAAAAEAQAAAABgCAAAAAIAQAAAABAEAAAAAIAgAAAADAIAAgAAQCfh/AB+AcHgYAg4cAgDAQH4gEAQMAwHwgCBgEAHMAwMAgAZgMAwEABMGAGBgALGAAYIADjAADBABzAAAMYA5gAAAjAdgAAAGQOwAAAAaDwAAAADxwAAAAAM4AAAAAB4AAAAAAOAAAAAAF4AAAAACfgAAAADC+AAAABgiwAAAAgETAAAAQBDMAAAYAIYwAAMACDDAAHgAwIMACIAEBAwAjABAMCAMYAIBggAjACAMQAGP/wAkAAfgcAGAAAMBwBwAABAPBmAAAIC/gwAADAkAIAAAQEgMAAAGBHOAAAAgYeAAAAECAAAAABggAAAAAMEAAAAABhAAAAAAHwAA","CX":21.34,"CY":27.12};
+  const SECT=[[-158,-126],[-129,-88],[-90,-49],[-52,-22],[22,41],[37,69],[65,106],[102,152]];
+  const lraw=atob(LG.b64), LP=[];
+  const angD=(a,b)=>Math.abs(((a-b+540)%360)-180);
+  for(let j=0;j<LG.GH;j++) for(let i=0;i<LG.GW;i++){
+    const n=j*LG.GW+i; if(!(lraw.charCodeAt(n>>3)&(128>>(n&7)))) continue;
+    const gx=i+.5-LG.CX, gy=j+.5-LG.CY, r=Math.hypot(gx,gy), deg=Math.atan2(gy,gx)*180/Math.PI;
+    let sct=0,best=1e9; SECT.forEach(([a0,a1],k)=>{ const dd=(deg>=a0&&deg<=a1)?0:Math.min(angD(deg,a0),angD(deg,a1)); if(dd<best){best=dd;sct=k;} });
+    LP.push({gx,gy,r,a:Math.atan2(gy,gx),s:r<2.2?8:sct,rnd:Math.random()});
+  }
+  const band=new Float32Array(9), bavg=new Float32Array(8).fill(-70); let burst=-1e9, lW=0, lH=0, ldpr=1;
+  const EDGES=[50,140,300,600,1200,2400,4800,9000,16000];
+  function readBands(){
+    if(!an||!started||!wantOn||ctx.state!=='running'){ for(let k=0;k<9;k++) band[k]*=.9; return; }
+    an.getFloatFrequencyData(fbins);
+    const hz=ctx.sampleRate/an.fftSize; let tot=0;
+    for(let k=0;k<8;k++){
+      const b0=Math.max(1,Math.floor(EDGES[k]/hz)), b1=Math.max(b0+1,Math.floor(EDGES[k+1]/hz)); let m=-200;
+      for(let b=b0;b<b1&&b<fbins.length;b++) m=Math.max(m,fbins[b]);
+      /* each band is heard against its own recent level, so the petals move around their rest
+         rather than sitting pinned — quiet passages still breathe, loud ones don't saturate */
+      bavg[k]+=(m-bavg[k])*.015;
+      const v=Math.max(0,Math.min(1,.38+(m-bavg[k])/14));
+      band[k]+= (v-band[k])*(v>band[k]?.45:.1); tot+=band[k];
+    }
+    band[8]+=((tot/8)-band[8])*.3;
+  }
+  function drawMark(t){
+    requestAnimationFrame(drawMark);
+    if(document.hidden) return;
+    const w=lcv.clientWidth, h=lcv.clientHeight; if(!w) return;
+    const d=Math.min(2,window.devicePixelRatio||1);
+    if(w!==lW||h!==lH||d!==ldpr){ lW=w; lH=h; ldpr=d; lcv.width=Math.round(w*d); lcv.height=Math.round(h*d); }
+    readBands();
+    lctx.clearRect(0,0,lcv.width,lcv.height);
+    const cell=w/LG.GW*d, cx=LG.CX*cell, cy=LG.CY*cell, sz=Math.max(1,Math.round(cell*.92));
+    const live=started&&wantOn;
+    const bp=(t-burst)/700, bs=bp>0&&bp<1?Math.sin(Math.PI*bp):0;
+    const breathe=1+band[8]*.07;
+    lctx.fillStyle='rgb(242,242,240)';
+    for(const p of LP){
+      const L=live?band[p.s]:0;
+      let k=breathe*(1+Math.max(0,L-.38)*.14);
+      let x=p.gx*k, y=p.gy*k;
+      if(bs){ const ang=p.a+bs*1.2*(p.rnd-.5)*2, rr=p.r*k+bs*(3+p.rnd*7); x=Math.cos(ang)*rr; y=Math.sin(ang)*rr; }
+      const X=cx+Math.round(x)*cell, Y=cy+Math.round(y)*cell;
+      lctx.globalAlpha=live? .5+.5*L : .7;
+      lctx.fillRect(Math.round(X),Math.round(Y),sz,sz);
+    }
+  }
+  requestAnimationFrame(drawMark);
+
+  /* ---------- memories in the music ----------
+     a memory takes the voice's place: the song's own voice stem fades out, the memory plays clear
+     over a lowered bed, and a share of it goes into the song's room and grain cloud, so it sits
+     inside the music. when it ends, the voice comes back. */
+  let mem=null;
+  function ramp(g,to,t){ if(!g||!ctx) return; const now=ctx.currentTime; g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(g.gain.value,now); g.gain.linearRampToValueAtTime(to,now+t); }
+  function voices(to,t){ [current].concat(current&&current.__prev?[current.__prev]:[]).forEach(p=>p&&p.voiceMutes&&p.voiceMutes.forEach(g=>ramp(g,to,t))); }
+  let pendingEl=null;
+  function memStop(silent){
+    if(pendingEl && (!mem || mem.el!==pendingEl)){ try{ pendingEl.pause(); }catch(e){} }
+    pendingEl=null;
+    if(!mem) return;
+    const m=mem; mem=null; memActive=false;
+    try{ ramp(m.g,0,.6); setTimeout(()=>{ try{ m.src.stop&&m.src.stop(); }catch(e){} try{ m.el&&m.el.pause(); }catch(e){} try{ m.g.disconnect(); }catch(e){} },700); }catch(e){}
+    voices(1,3); ramp(bed,1,3);
+    if(!silent&&m.onEnd) m.onEnd();
+  }
+  /* iphones and ipads: play memories through an <audio> element started inside the tap itself —
+     webkit drops the tap once anything is awaited, and it can't always decode a .webm into memory */
+  const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+  async function memPlay(blob,onEnd,opt){
+    memStop(true);
+    if(!wantOn){ wantOn=true; try{ localStorage.setItem(LS,'on'); }catch(e){} }
+    unlock();
+    let early=null, routed=false;
+    if(IOS){
+      /* started inside the tap so webkit lets it play, then held until the room is ready */
+      early=new Audio(); early.src=URL.createObjectURL(blob); early.playsInline=true; early.setAttribute('playsinline','');
+      early.play().then(()=>{ if(!routed){ early.pause(); try{ early.currentTime=0; }catch(e){} } }).catch(()=>{});
+      pendingEl=early;
+    }
+    await start(); setBtn();
+    /* each memory has a song it lives in: if another is playing, the room turns to it first */
+    if(opt && opt.song!=null && current && current.i!==opt.song && SONGS[opt.song]){
+      try{ await loadSong(opt.song); await playSong(opt.song,5); }catch(e){}
+    }
+    if(!current){ if(early) early.pause(); throw new Error('no music'); }
+    const g=ctx.createGain(); g.gain.value=0;
+    const hp=ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=110;
+    const cm=ctx.createDynamicsCompressor(); cm.threshold.value=-26; cm.ratio.value=3; cm.attack.value=.01; cm.release.value=.25;
+    const pn=ctx.createStereoPanner(); pn.pan.value=0;
+    let src=null, el=null, lvl=1.4;
+    if(early){
+      /* already playing: from here on it runs through the room (reverb, grain) like any memory */
+      el=early; lvl=2.2; routed=true;
+      try{ src=ctx.createMediaElementSource(el); }catch(e){ src=null; }
+      if(!src){ /* if webkit won't route it, it still plays plainly, over a quieter room */
+        memActive=true; voices(0,1.5); ramp(bed,.4,1.5);
+        mem={src:{stop(){}},el,g:ctx.createGain(),onEnd}; const me=mem;
+        el.onended=()=>{ if(mem===me) memStop(); }; try{ el.currentTime=0; }catch(e){} el.play().catch(()=>{}); return;
+      }
+    }
+    else try{
+      const ab=await blob.arrayBuffer();
+      const buf=await new Promise((res,rej)=>ctx.decodeAudioData(ab.slice(0),res,rej));
+      let pk=0; for(let c=0;c<buf.numberOfChannels;c++){ const d=buf.getChannelData(c); for(let k=0;k<d.length;k+=4){ const v=Math.abs(d[k]); if(v>pk) pk=v; } }
+      lvl=Math.min(6,.8/Math.max(.02,pk));
+      src=ctx.createBufferSource(); src.buffer=buf;
+    }catch(e){
+      /* some browsers can't decode every recording format directly: play it through a media element instead */
+      el=new Audio(); el.src=URL.createObjectURL(blob); el.crossOrigin='anonymous'; el.playsInline=true;
+      src=ctx.createMediaElementSource(el);
+    }
+    src.connect(hp); hp.connect(cm); cm.connect(g); g.connect(pn); pn.connect(comp);
+    const sv=ctx.createGain(); sv.gain.value=.38; g.connect(sv); sv.connect(current.verb);
+    const sg=ctx.createGain(); sg.gain.value=.22; g.connect(sg); sg.connect(current.gIn);
+    memActive=true; voices(0,2.5); ramp(bed,IOS?.4:.55,2.5);
+    mem={src,el,g,onEnd};
+    const me=mem;
+    const done=()=>{ if(mem===me) memStop(); };
+    const t=ctx.currentTime+(early?.05:1.2);
+    g.gain.setValueAtTime(0,Math.max(ctx.currentTime,t-.01)); g.gain.linearRampToValueAtTime(lvl,t+.4);
+    let drift=0; const dI=setInterval(()=>{ if(mem!==me){ clearInterval(dI); return; } drift+=.03; pn.pan.setTargetAtTime(Math.sin(drift)*.22,ctx.currentTime,.5); },200);
+    if(early){ el.onended=done; try{ el.currentTime=0; }catch(e){} el.play().catch(done); }
+    else if(el){ el.onended=done; setTimeout(()=>el.play().catch(done),1200); }
+    else { src.onended=done; src.start(t); }
+  }
+  /* while someone records, the music steps right back so the mic hears them, not it */
+  /* while recording, all sound stops (music, reverb tails, memories); after, it comes back slowly */
+  function recDuck(on){ if(!ctx||!hush) return; const t=ctx.currentTime; hush.gain.cancelScheduledValues(t); hush.gain.setValueAtTime(hush.gain.value,t);
+    if(on) hush.gain.linearRampToValueAtTime(0,t+.12); else hush.gain.linearRampToValueAtTime(1,t+2.5); }
+  /* the memory map has its own turn of the music: entering it moves to another song */
+  function songNext(fade){ if(started && wantOn) nextSong(fade||6); }
+  /* a level meter on the microphone (never sent anywhere, never played out) */
+  function micLevel(stream){
+    try{ ensureCtx(); const s=ctx.createMediaStreamSource(stream), a=ctx.createAnalyser(), z=ctx.createGain(); a.fftSize=512; z.gain.value=0;
+      s.connect(a); a.connect(z); z.connect(ctx.destination);   /* silent: only there so the meter keeps running */
+      const b=new Float32Array(a.fftSize);
+      return { level:()=>{ a.getFloatTimeDomainData(b); let q=0; for(let k=0;k<b.length;k++) q+=b[k]*b[k]; return Math.sqrt(q/b.length); },
+               stop:()=>{ try{ s.disconnect(); a.disconnect(); z.disconnect(); }catch(e){} } };
+    }catch(e){ return { level:()=>0, stop:()=>{} }; }
+  }
+  window.SOF={memPlay, memStop:()=>memStop(true), recDuck, isPlaying:()=>!!mem, prime:()=>{ try{ unlock(); }catch(e){} },
+              songNext, micLevel, songs:SONGS.length, songNow:()=>current?current.i:null};
+  /* away from the tab, the room goes quiet; back again, it returns */
+  document.addEventListener('visibilitychange',()=>{
+    if(!started) return;
+    if(document.hidden) silence(.6); else if(wantOn) start();
+  });
+  /* begin loading the first song's stems early, so the door click has something to play */
+  const firstSong=Math.floor(Math.random()*SONGS.length);
+  ensureCtx(); loadSong(firstSong);
+  /* no door (deep links): the first touch anywhere starts it */
+  /* ios only lets sound start on certain gestures (a finished tap or click, not a finger landing),
+     so listen to all of them until the audio is actually running */
+  const GEST=['pointerdown','touchend','click','keydown'];
+  const first=()=>{
+    if(!wantOn) return;
+    unlock();
+    /* while the door is up, the music waits for the click on the mark itself (run() starts it);
+       a touch elsewhere only prepares the audio, silently */
+    const door=document.getElementById('intro');
+    if(door && door.classList.contains('on') && !door.classList.contains('clear')) return;
+    if(!started) start();
+    if(ctx && ctx.state==='running') GEST.forEach(g=>document.removeEventListener(g,first,true));
+  };
+  GEST.forEach(g=>document.addEventListener(g,first,true));
+  /* the threads: the star on the map leans one quality of the sound at a time. bipolar qualities
+     (light, space, pulse, depth) go one way at one end of the thread and the other way at the other;
+     the rest build from nothing along it. everything glides, and lets go when the star leaves */
+  const MOD={light:0,space:0,echo:0,grain:0,voices:0,width:0,pulse:0,depth:0}, MODT={...MOD};
+  const BIPOLAR={light:1,space:1,pulse:1,depth:1};
+  let lastTouch=0;
+  function touch(key,u){
+    if(!(key in MOD)) return;
+    for(const k in MODT) MODT[k]=0;
+    MODT[key]=BIPOLAR[key]? (u*2-1) : u;
+    lastTouch=performance.now();
+  }
+  function relaxMods(){
+    const idle=performance.now()-lastTouch>300;
+    for(const k in MOD){ const tgt=idle?0:MODT[k]; MOD[k]+=(tgt-MOD[k])*(idle?.06:.22); }
+  }
+  /* the next song on request (a main world opened) — only once the sound is running and wanted */
+  function nextOnRequest(){ if(!started||!wantOn||!current) return; nextSong(2.5); burst=performance.now(); }
+  window.__sound={start, next:nextOnRequest, touch, live:()=>started&&wantOn&&!!current&&ctx&&ctx.state==='running', mods:()=>({...MOD}), _out:()=>master.__lim, _hush:()=>hush?+hush.gain.value.toFixed(3):null, state:()=>({started,on:wantOn,song:current?SONGS[current.i].id:null,room:current?current.room:null,ctx:ctx?ctx.state:null}),
+    _tap:()=>master, _play:i=>playSong(i,2)};
+  setBtn();
+})();
+
+/* ---------- the room tone changes song as you move between screens ---------- */
+(()=>{
+  let t=0; const next=()=>{ clearTimeout(t); t=setTimeout(()=>{ window.__sound&&window.__sound.next(); },250); };
+  const ix=document.getElementById('ix');
+  let lastSel=false, lastMap=false, lastPage=false;
+  const watch=()=>{ const s=!!ix.querySelector('.sel'), m=ix.classList.contains('mapping'), pg=document.body.classList.contains('inpage');
+    if(s!==lastSel||m!==lastMap||pg!==lastPage) next(); lastSel=s; lastMap=m; lastPage=pg; };
+  new MutationObserver(watch).observe(ix,{subtree:true,attributes:true,attributeFilter:['class']});
+  new MutationObserver(watch).observe(document.body,{attributes:true,attributeFilter:['class']});
+  // future ↔ outputs: the menu's words change with the view
+  let lastMenu=''; new MutationObserver(()=>{ const m=[...document.querySelectorAll('#startBtn span')].map(s=>s.textContent).join(); if(m!==lastMenu){ if(lastMenu) next(); lastMenu=m; } }).observe(document.getElementById('startBtn'),{subtree:true,childList:true,characterData:true});
 })();
 </script>
 </body>
