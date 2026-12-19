@@ -24,7 +24,7 @@
 
   /* background: the traces film, washed down, with grain over everything */
   #bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;
-      background:var(--bg) url("https://soundoffractures.com/media/intro-traces-poster.jpg") center/cover no-repeat;}
+      background:var(--bg) url("media/bg/traces-poster.jpg") center/cover no-repeat;}
   #bg video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.6s;}
   #bg video.on{opacity:1;}
   #bg #film2{opacity:0;transition:opacity 1.8s ease;}
@@ -180,7 +180,7 @@
 </head>
 <body>
 
-<div id="bg"><video id="film" muted loop playsinline preload="auto" poster="https://soundoffractures.com/media/intro-traces-poster.jpg"></video><video id="film2" muted loop playsinline preload="none"></video></div>
+<div id="bg"><video id="film" muted loop playsinline preload="auto" poster="media/bg/traces-poster.jpg"></video><video id="film2" muted loop playsinline preload="none"></video></div>
 
 <header>
   <button class="mixLogo" id="sndBtn" aria-label="play"><span>play</span><canvas aria-hidden="true"></canvas></button>
@@ -268,7 +268,7 @@
   /* the film: phones get the lighter file; it fades in only once it is really playing */
   const v=document.getElementById('film');
   const big=Math.max(innerWidth,innerHeight)>900;
-  v.src='https://soundoffractures.com/media/intro-traces-'+(big?'720':'540')+'.mp4';
+  v.src='media/bg/traces-'+(big?'720':'540')+'.mp4';
   v.addEventListener('playing',()=>v.classList.add('on'),{once:true});
   const p=v.play(); if(p&&p.catch) p.catch(()=>{});
   /* a project can bring its own film: it fades in over the traces, and back out again */
