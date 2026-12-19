@@ -131,6 +131,12 @@
   .ix .ab p{margin:0 0 1.25em;line-height:1.6;font-weight:700;text-transform:uppercase;letter-spacing:.01em;clip-path:inset(0 100% 0 0);}
   .ix .ab p.dim{font-weight:400;color:var(--g60);}
   .ix .ab p.gap{margin-top:2.4em;}
+  .ix .ab p.kv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:1.2em;margin-bottom:1em;}
+  .ix .ab p.kv b{font-weight:700;}
+  .ix .ab p.kv span{font-weight:400;color:var(--g60);}
+  .ix .ab{padding-bottom:150px;}
+  body.docked #home{overflow-y:auto;overflow-x:hidden;}
+  @media (max-width:640px){ .ix .ab p.kv{grid-template-columns:1fr;gap:.2em;} .start{gap:1.5em;} }
   .ix .ab a{color:inherit;text-decoration:none;border-bottom:1px solid rgba(242,242,240,.25);}
   .ix .ab a:hover{color:var(--ink);}
   .ix .ab .th{display:block;height:1px;background:rgba(242,242,240,.3);transform-origin:0 50%;margin:0 0 1.4em;}
@@ -217,7 +223,7 @@
   </div>
 </main>
 <div id="shade" aria-hidden="true"></div>
-<nav class="start" id="startBtn" aria-label="seams"><button type="button" data-k="future"><span>future</span></button><button type="button" data-k="outputs"><span>outputs</span></button><button type="button" data-k="about"><span>about</span></button></nav>
+<nav class="start" id="startBtn" aria-label="seams"><button type="button" data-k="future"><span>future</span></button><button type="button" data-k="outputs"><span>outputs</span></button><button type="button" data-k="about"><span>about</span></button><button type="button" data-k="join the studio"><span>join the studio</span></button></nav>
 
 
 
@@ -413,7 +419,7 @@
     {k:'research',t:'papers, talks and a record of every edition', link:'research'},
   ];
   // the menu under the index: the view you are in becomes "index", the way home
-  const BASE=['future','outputs','about'], HERE={1:'future',2:'outputs',3:'about'};
+  const BASE=['future','outputs','about','join the studio'], HERE={1:'future',2:'outputs',3:'about',4:'join the studio'};
   // on the index: the three views. anywhere else: index first, then the views you aren't in
   const words=()=>{ const node=window.SEAMS_nodeOpen&&window.SEAMS_nodeOpen();
     if(node) return ['index',...BASE]; if(stage) return ['index',...BASE.filter(w=>w!==HERE[stage])]; return BASE; };
@@ -511,8 +517,25 @@
     label(2,3600); busy=false;
   }
   let layer3=null;
-  async function about(){
-    if(busy||stage===3) return; busy=true; const from=stage; stage=3; hideBtn();
+  /* the studio's own pages, set in the index type. rows: [class, text]; 'kv' rows are a bold label with faint names */
+  const STRIPE_MONTHLY=''; // a stripe payment link for monthly patronage; the line appears once this is set
+  const VIEWS={
+    3:{q:'about',rows:null},
+    4:{q:'join',rows:[['dim','seams · join the studio'],['','seams is supported by its lead patron, c.y. lee.'],
+      ['dim','seams is funded by people who want this work to exist. it funds the experiment, and the time it takes to make meaningful work, not the outcome.'],
+      ['dim',"if you'd like to support the work, at any level, let's talk. it starts as a conversation."],
+      ['kv gap','lead patron','c.y. lee'],
+      ['kv','team','jamie reddington, creative director · maarten walraven, communications and operations · carole keating, creative and events producer'],
+      ['kv','advisory board','finlay johnson (afem) · hanna kahlert (midia research) · tony nwachukwu (cdr) · matthias klein (c/o magick)'],
+      ['kv','patrons','alex houpillart'],
+      ['kv','technical partners','alex watson (my perfect cousin) · tesni kerens (ct group)'],
+      ['kv','so far','scenes: made possible by 55 people, with executive producers maarten walraven and nick smith · alone together: c.y. lee, alex watson, alex houpillart'],
+      ['kv gap','start the conversation','<a href="mailto:hello@soundoffractures.com?subject=seams">hello@soundoffractures.com</a>'+(STRIPE_MONTHLY?` · <a href="${STRIPE_MONTHLY}" target="_blank" rel="noopener">become a monthly patron ↗</a>`:'')]]},
+  };
+  async function about(){ return view(3); }
+  async function join(){ return view(4); }
+  async function view(n){
+    if(busy||stage===n) return; busy=true; const from=stage; stage=n; hideBtn();
     if(from===0){ open=true; ix.classList.add('mapping');
       [...rest(),...names()].forEach(e=>e.animate([{opacity:getComputedStyle(e).opacity,filter:'blur(0px)'},{opacity:0,filter:'blur(3px)'}],T(600,Math.random()*400))); }
     await wait(800);
@@ -526,16 +549,17 @@
       ['gap','why the studio exists'],
       ['dim','seams gives us the space to develop these ideas beyond the traditional expectations of being a music artist. it brings together artistic practice, research and technology, and creates opportunities for other people and organisations to become part of that work.'],
       ['gap','contact'],['dim','<a href="mailto:hello@soundoffractures.com">hello@soundoffractures.com</a>']];
-    ab.innerHTML='<span class="th"></span>'+A.map(([c,t])=>`<p class="${c}">${t}</p>`).join('');
+    const R=VIEWS[n].rows||A;
+    ab.innerHTML='<span class="th"></span>'+R.map(r=>r[0].startsWith('kv')?`<p class="${r[0]}"><b>${r[1]}</b><span>${r[2]}</span></p>`:`<p class="${r[0]}">${r[1]}</p>`).join('');
     layer3.appendChild(ab);
     ab.querySelector('.th').animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],T(800,0));
     [...ab.querySelectorAll('p')].forEach((e,n)=>e.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'}],T(1000,250+n*230,'cubic-bezier(.6,0,.2,1)')));
-    try{ history.replaceState(null,'','?about=1'); }catch(e){}
-    label(3,1200); busy=false;
+    try{ history.replaceState(null,'','?'+VIEWS[n].q+'=1'); }catch(e){}
+    label(n,1200); busy=false;
   }
   async function close(){
     if(busy||!open) return; busy=true; hideBtn();
-    if(stage===3){
+    if(stage>=3){
       const f=layer3.animate([{opacity:1},{opacity:0}],T(450)); await f.finished; layer3.remove(); layer3=null;
       names().forEach(e=>{ e.getAnimations().filter(x=>x.effect.getKeyframes().some(k=>k.filter)).forEach(x=>x.cancel());
         e.animate([{opacity:0,filter:'blur(3px)'},{opacity:1,filter:'blur(0px)'}],{duration:reduce?1:700,delay:reduce?0:Math.random()*380,easing:E}); });
@@ -561,14 +585,16 @@
     if(nodeOpen()){ hideBtn(); await window.SEAMS_closeNode(); await wait(150); }
     if(k==='index'){ if(open) await close(); else label(0,300); return; }
     if(k==='future'){ if(stage===1) return label(1,300); if(open) await close(); return start(); }
-    if(k==='outputs'){ if(stage===2) return label(2,300); if(stage===3) await close(); return outputs(); }
+    if(k==='outputs'){ if(stage===2) return label(2,300); if(stage>=3) await close(); return outputs(); }
     if(k==='about'){ if(stage===3) return; if(open) await close(); return about(); }
+    if(k==='join the studio'){ if(stage===4) return; if(open) await close(); return join(); }
   }
   btn.addEventListener('click',ev=>{ const b=ev.target.closest('button'); if(b) go(b.dataset.k); });
   window.SEAMS_menu=()=>{ if(!busy) label(stage,500); };
   addEventListener('keydown',e=>{ if(e.key==='Escape'&&open&&!nodeOpen()) close(); });
   // the logo always goes home, from wherever you are
   document.getElementById('logoBtn').addEventListener('click',()=>go('index'));
+  if(new URLSearchParams(location.search).get('join')) (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(join,400));
   if(new URLSearchParams(location.search).get('about')) (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(about,400));
   if(new URLSearchParams(location.search).get('map')) (document.fonts?document.fonts.ready:Promise.resolve()).then(()=>setTimeout(start,400));
 })();
