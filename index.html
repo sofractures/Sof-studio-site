@@ -107,14 +107,16 @@
 
   /* the room tone, from sound of fractures: the mark at the top listens to the music; a click asks for a new mix, a double-click mutes */
   .mixLogo{
-    position:absolute;left:50%;top:14px;transform:translateX(-50%);
-    width:36px;height:45px;padding:0;border:0;background:none;cursor:pointer;pointer-events:auto;
+    position:absolute;left:50%;top:18px;transform:translateX(-50%);
+    width:auto;height:auto;padding:10px 14px;border:0;background:none;cursor:pointer;pointer-events:auto;
+    font-family:var(--mono);font-weight:400;font-size:clamp(10px,1.15vw,14px);letter-spacing:.01em;text-transform:uppercase;color:var(--g60);
     touch-action:manipulation;-webkit-tap-highlight-color:transparent;
     transition:opacity .9s ease;opacity:.95;
   }
-  .mixLogo canvas{display:block;width:100%;height:100%;}
-  .mixLogo.muted{opacity:.14;}
-  .mixLogo.muted:hover{opacity:.32;}
+  .mixLogo canvas{display:none;}
+  .mixLogo:hover,.mixLogo.on{color:var(--ink);}
+  .mixLogo span{display:inline-block;animation:flick 4.6s steps(1) 2s infinite;}
+  .mixLogo.on span{animation:none;}
   .mixLogo:focus-visible{outline:1px dotted rgba(242,242,240,.45);outline-offset:6px;}
   .logo{display:block;height:clamp(22px,2.4vw,30px);width:auto;cursor:pointer;}
   .under{margin-top:clamp(18px,3vw,34px);font-size:10px;letter-spacing:.24em;color:var(--g40);text-transform:uppercase;
@@ -181,7 +183,7 @@
 <div id="bg"><video id="film" muted loop playsinline preload="auto" poster="https://soundoffractures.com/media/intro-traces-poster.jpg"></video><video id="film2" muted loop playsinline preload="none"></video></div>
 
 <header>
-  <button class="mixLogo" id="sndBtn" aria-label="sound"><canvas aria-hidden="true"></canvas></button>
+  <button class="mixLogo" id="sndBtn" aria-label="play"><span>play</span><canvas aria-hidden="true"></canvas></button>
   <img class="logo small" id="logoBtn" src="media/seams-logo.svg" alt="SEAMS studio" width="1154" height="385">
   <button class="burger" id="menuBtn" aria-label="menu"><span></span><span></span><span></span></button>
 </header>
@@ -842,12 +844,11 @@
     if(wantOn) start(); else silence(1.2);
     setBtn();
   }
+  /* seams: the word play starts the room tone, and each press after that brings the next song */
   btn.addEventListener('click',e=>{
     e.stopPropagation();
-    const now=performance.now();
-    if(now-lastClick<320){ clearTimeout(clickT); lastClick=0; toggle(); return; }
-    lastClick=now;
-    clickT=setTimeout(reroll,330);
+    if(!wantOn){ wantOn=true; try{ localStorage.setItem(LS,'on'); }catch(err){} }
+    reroll(); setBtn();
   });
   btn.addEventListener('dblclick',e=>{ e.preventDefault(); e.stopPropagation(); });
 
@@ -1003,7 +1004,7 @@
   /* away from the tab, the room goes quiet; back again, it returns */
   document.addEventListener('visibilitychange',()=>{
     if(!started) return;
-    if(document.hidden) silence(.6); else if(wantOn) start();
+    if(document.hidden) silence(.6); else if(wantOn&&started) start();
   });
   /* begin loading the first song's stems early, so the door click has something to play */
   const firstSong=Math.floor(Math.random()*SONGS.length);
@@ -1022,7 +1023,7 @@
     if(!started) start();
     if(ctx && ctx.state==='running') GEST.forEach(g=>document.removeEventListener(g,first,true));
   };
-  GEST.forEach(g=>document.addEventListener(g,first,true));
+  /* seams: nothing starts until play is pressed */
   /* the threads: the star on the map leans one quality of the sound at a time. bipolar qualities
      (light, space, pulse, depth) go one way at one end of the thread and the other way at the other;
      the rest build from nothing along it. everything glides, and lets go when the star leaves */
