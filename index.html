@@ -125,6 +125,8 @@
   body.docked .start{top:calc(100vh - 62px);top:calc(100dvh - 62px);}
   #shade{position:fixed;left:0;right:0;bottom:0;height:130px;z-index:6;pointer-events:none;opacity:0;transition:opacity .9s;background:linear-gradient(to top,rgba(10,10,10,.92) 35%,rgba(10,10,10,0));}
   body.docked #shade{opacity:1;}
+  #shadeTop{position:fixed;left:0;right:0;top:0;height:96px;z-index:39;pointer-events:none;opacity:0;transition:opacity .9s;background:linear-gradient(to bottom,rgba(10,10,10,.92) 45%,rgba(10,10,10,0));}
+  body.docked #shadeTop{opacity:1;}
   .ix .pv{padding-bottom:130px;}
   #pvBack{display:none!important;}
   .ix .ab{position:absolute;left:50%;transform:translateX(-50%);width:min(600px,100%);pointer-events:auto;}
@@ -133,6 +135,9 @@
   .ix .ab p.gap{margin-top:2.4em;}
   .ix .ab p.kv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.4fr);gap:1.2em;margin-bottom:1em;}
   .ix .ab p.kv b{font-weight:700;}
+  .ix .ab p.q{padding-left:1.2em;border-left:1px solid rgba(242,242,240,.28);margin-bottom:1.6em;}
+  .ix .ab p.q span{display:block;margin-top:.6em;font-weight:400;color:var(--g60);}
+  .ix .ab p.q span:before{content:'\2014  ';}
   .ix .ab p.kv span{font-weight:400;color:var(--g60);}
   .ix .ab{padding-bottom:150px;}
   body.docked #home{overflow-y:auto;overflow-x:hidden;}
@@ -222,7 +227,7 @@
     <div class="pv" id="pv" aria-live="polite"><span class="th"></span><span class="mt"></span><div class="tx"></div><button type="button" id="pvBack">← index</button></div>
   </div>
 </main>
-<div id="shade" aria-hidden="true"></div>
+<div id="shade" aria-hidden="true"></div><div id="shadeTop" aria-hidden="true"></div>
 <nav class="start" id="startBtn" aria-label="seams"><button type="button" data-k="future"><span>future</span></button><button type="button" data-k="outputs"><span>outputs</span></button><button type="button" data-k="about"><span>about</span></button><button type="button" data-k="join the studio"><span>join the studio</span></button></nav>
 
 
@@ -523,14 +528,20 @@
     3:{q:'about',rows:null},
     4:{q:'join',rows:[['dim','seams · join the studio'],['','seams is supported by its lead patron, c.y. lee.'],
       ['dim','seams is funded by people who want this work to exist. it funds the experiment, and the time it takes to make meaningful work, not the outcome.'],
-      ['dim',"if you'd like to support the work, at any level, let's talk. it starts as a conversation."],
+      ['gap','the why'],
+      ['q',"\u201ci believe more strongly than ever that the corporations behind social media, ai and streaming are not the ones we should be looking to to decide where human connection goes from here. so seams studio is going to be a place where, if you feel the same conviction, you can be part of projects that use music and meaning making to look for something else, other ways of being together and creating more meaningful moments.\u201d",'jamie reddington'],
+      ['dim gap',"if you'd like to support the work, at any level, let's talk. it starts as a conversation."],
       ['kv gap','lead patron','c.y. lee'],
       ['kv','team','jamie reddington, creative director · maarten walraven, communications and operations · carole keating, creative and events producer'],
       ['kv','advisory board','finlay johnson (afem) · hanna kahlert (midia research) · tony nwachukwu (cdr) · matthias klein (c/o magick)'],
       ['kv','patrons','alex houpillart'],
       ['kv','technical partners','alex watson (my perfect cousin) · tesni kerens (ct group)'],
       ['kv','so far','scenes: made possible by 55 people, with executive producers maarten walraven and nick smith · alone together: c.y. lee, alex watson, alex houpillart'],
-      ['kv gap','start the conversation','<a href="mailto:hello@soundoffractures.com?subject=seams">hello@soundoffractures.com</a>'+(STRIPE_MONTHLY?` · <a href="${STRIPE_MONTHLY}" target="_blank" rel="noopener">become a monthly patron ↗</a>`:'')]]},
+      ['kv gap','start the conversation','<a href="mailto:hello@soundoffractures.com?subject=seams">hello@soundoffractures.com</a>'+(STRIPE_MONTHLY?` · <a href="${STRIPE_MONTHLY}" target="_blank" rel="noopener">become a monthly patron ↗</a>`:'')],
+      ['gap','voices'],
+      ['q',"\u201ci'm looking for people who already have alignment with what i believe in, and who are already taking action in that direction. and i'm asking if they need fuel.\u201d",'c.y. lee, lead patron'],
+      ['q',"\u201clooking back, i don't think i was saying yes to a project. i was saying yes to jamie. because every now and then, someone shares an idea that deserves everything you can bring to it.\u201d",'alex watson, alone together · <a href="https://www.instagram.com/p/Dbc6YMJiPES/" target="_blank" rel="noopener">read the full post ↗</a>'],
+      ['q',"\u201cwhat we need more of: making music feel less disposable. we should find ways to support creative research & development driven by artists.\u201d",'maarten walraven, executive producer of scenes']]},
   };
   async function about(){ return view(3); }
   async function join(){ return view(4); }
@@ -550,7 +561,8 @@
       ['dim','seams gives us the space to develop these ideas beyond the traditional expectations of being a music artist. it brings together artistic practice, research and technology, and creates opportunities for other people and organisations to become part of that work.'],
       ['gap','contact'],['dim','<a href="mailto:hello@soundoffractures.com">hello@soundoffractures.com</a>']];
     const R=VIEWS[n].rows||A;
-    ab.innerHTML='<span class="th"></span>'+R.map(r=>r[0].startsWith('kv')?`<p class="${r[0]}"><b>${r[1]}</b><span>${r[2]}</span></p>`:`<p class="${r[0]}">${r[1]}</p>`).join('');
+    ab.innerHTML='<span class="th"></span>'+R.map(r=>r[0].startsWith('kv')?`<p class="${r[0]}"><b>${r[1]}</b><span>${r[2]}</span></p>`
+      :r[0]==='q'?`<p class="q">${r[1]}<span>${r[2]}</span></p>`:`<p class="${r[0]}">${r[1]}</p>`).join('');
     layer3.appendChild(ab);
     ab.querySelector('.th').animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],T(800,0));
     [...ab.querySelectorAll('p')].forEach((e,n)=>e.animate([{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0 0% 0 0)'}],T(1000,250+n*230,'cubic-bezier(.6,0,.2,1)')));
